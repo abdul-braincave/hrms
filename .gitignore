@@ -1,0 +1,10 @@
+
+/hrms/application/config/database.php
+/application/storage/framework/views/
+/application/storage/logs
+/public/boot/growcrm.php
+/zzz.html
+application/storage/framework/sessions/*
+application/storage/debugbar/*
+.vscode/*
+hrms/application/config/database.php

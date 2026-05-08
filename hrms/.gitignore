@@ -1,0 +1,42 @@
+.DS_Store
+
+application/cache/*
+!application/cache/index.html
+!application/cache/.htaccess
+
+application/logs/*
+!application/logs/index.html
+!application/logs/.htaccess
+
+composer.lock
+
+user_guide_src/build/*
+user_guide_src/cilexer/build/*
+user_guide_src/cilexer/dist/*
+user_guide_src/cilexer/pycilexer.egg-info/*
+
+
+#NEW ignore files for my system #
+
+/hrms/application/config/database.php
+ 
+/public/boot/growcrm.php
+ 
+/application/resources/views/layout/header.blade.php
+ 
+/application/resources/views/layout/footerjs.blade.php
+
+#NEW ignore files for my system  END#
+
+
+# IDE Files
+#-------------------------
+/nbproject/
+.idea/*
+
+## Sublime Text cache files
+*.tmlanguage.cache
+*.tmPreferences.cache
+*.stTheme.cache
+*.sublime-workspace
+*.sublime-project

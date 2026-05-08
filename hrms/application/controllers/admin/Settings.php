@@ -1,0 +1,7616 @@
+<?php
+
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the HRSALE License
+ * that is bundled with this package in the file license.txt.
+ * It is also available through the world-wide-web at this URL:
+ * http://www.hrsale.com/license.txt
+ * If you did not receive a copy of the license and are unable to
+ * obtain it through the world-wide-web, please send an email
+ * to hrsalesoft@gmail.com so we can send you a copy immediately.
+ *
+ * @author   HRSALE
+ * @author-email  hrsalesoft@gmail.com
+ * @copyright  Copyright © hrsale.com. All Rights Reserved
+ */
+defined('BASEPATH') or exit('No direct script access allowed');
+
+class Settings extends MY_Controller
+{
+
+	public function __construct()
+	{
+		parent::__construct();
+		//load the model
+		$this->load->library('upload');
+		$this->load->model("Employee_exit_model");
+		$this->load->model("Xin_model");
+		$this->load->model("Employees_model");
+		$this->load->model("Finance_model");
+		$this->load->model("Api_model");
+		// $this->load->library('encryption');
+		$this->load->helper('string');
+		$this->load->model('Location_model');
+	}
+
+	/*Function to set JSON output*/
+	public function output($Return = array())
+	{
+		/*Set response header*/
+		header("Access-Control-Allow-Origin: *");
+		header("Content-Type: application/json; charset=UTF-8");
+		/*Final JSON response*/
+		exit(json_encode($Return));
+	}
+
+	public function index()
+	{
+
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+		$data['title'] = $this->lang->line('left_settings') . ' | ' . $this->Xin_model->site_title();
+		$setting = $this->Xin_model->read_setting_info(1);
+		$company_info = $this->Xin_model->read_company_setting_info(1);
+		$email_config = $this->Xin_model->read_email_config_info(1);
+		$quote = $this->db->where('id', 1)->get('xin_quo')->result();
+		$data = array(
+			'title' => $this->lang->line('left_settings') . ' | ' . $this->Xin_model->site_title(),
+			'company_info_id' => $company_info[0]->company_info_id,
+			'logo' => $company_info[0]->logo,
+			'logo_second' => $company_info[0]->logo_second,
+			'favicon' => $company_info[0]->favicon,
+			'sign_in_logo' => $company_info[0]->sign_in_logo,
+			'job_logo' => $setting[0]->job_logo,
+			'payroll_logo' => $setting[0]->payroll_logo,
+			'is_payslip_password_generate' => $setting[0]->is_payslip_password_generate,
+			'payslip_password_format' => $setting[0]->payslip_password_format,
+			'invoice_reg' => $setting[0]->invoice_reg_no,
+			'invoice_gst' => $setting[0]->invoice_gst_no,
+			'invoice_logo' => $setting[0]->invoice_logo,
+			'logo1' => $quote[0]->logo1 ?? '',
+			'logo2' => $quote[0]->logo2 ?? '',
+			'logo3' => $quote[0]->logo3 ?? '',
+			'logo4' => $quote[0]->logo4 ?? '',
+			'company_name' => $company_info[0]->company_name,
+			'contact_person' => $company_info[0]->contact_person,
+			'website_url' => $company_info[0]->website_url,
+			'starting_year' => $company_info[0]->starting_year,
+			'company_email' => $company_info[0]->company_email,
+			'company_contact' => $company_info[0]->company_contact,
+			'email' => $company_info[0]->email,
+			'phone' => $company_info[0]->phone,
+			'address_1' => $company_info[0]->address_1,
+			'address_2' => $company_info[0]->address_2,
+			'city' => $company_info[0]->city,
+			'state' => $company_info[0]->state,
+			'zipcode' => $company_info[0]->zipcode,
+			'country' => $company_info[0]->country,
+			'updated_at' => $company_info[0]->updated_at,
+			'application_name' => $setting[0]->application_name,
+			'default_currency_symbol' => $setting[0]->default_currency_symbol,
+			'show_currency' => $setting[0]->show_currency,
+			'currency_position' => $setting[0]->currency_position,
+			'date_format_xi' => $setting[0]->date_format_xi,
+			'animation_effect' => $setting[0]->animation_effect,
+			'animation_effect_topmenu' => $setting[0]->animation_effect_topmenu,
+			'animation_effect_modal' => $setting[0]->animation_effect_modal,
+			'notification_position' => $setting[0]->notification_position,
+			'notification_close_btn' => $setting[0]->notification_close_btn,
+			'notification_bar' => $setting[0]->notification_bar,
+			'employee_manage_own_bank_account' => $setting[0]->employee_manage_own_bank_account,
+			'employee_manage_own_contact' => $setting[0]->employee_manage_own_contact,
+			'employee_manage_own_profile' => $setting[0]->employee_manage_own_profile,
+			'employee_manage_own_qualification' => $setting[0]->employee_manage_own_qualification,
+			'employee_manage_own_work_experience' => $setting[0]->employee_manage_own_work_experience,
+			'employee_manage_own_document' => $setting[0]->employee_manage_own_document,
+			'employee_manage_own_picture' => $setting[0]->employee_manage_own_picture,
+			'employee_manage_own_social' => $setting[0]->employee_manage_own_social,
+			'enable_attendance' => $setting[0]->enable_attendance,
+			'enable_clock_in_btn' => $setting[0]->enable_clock_in_btn,
+			'enable_email_notification' => $setting[0]->enable_email_notification,
+			'enable_job_application_candidates' => $setting[0]->enable_job_application_candidates,
+			'job_application_format' => $setting[0]->job_application_format,
+			'technical_competencies' => $setting[0]->technical_competencies,
+			'organizational_competencies' => $setting[0]->organizational_competencies,
+			'footer_text' => $setting[0]->footer_text,
+			'email_type' => $email_config[0]->email_type,
+			'smtp_host' => $email_config[0]->smtp_host,
+			'smtp_username' => $email_config[0]->smtp_username,
+			'smtp_password' => $email_config[0]->smtp_password,
+			'smtp_port' => $email_config[0]->smtp_port,
+			'smtp_secure' => $email_config[0]->smtp_secure,
+			'enable_page_rendered' => $setting[0]->enable_page_rendered,
+			'enable_current_year' => $setting[0]->enable_current_year,
+			'employee_login_id' => $setting[0]->employee_login_id,
+			'enable_auth_background' => $setting[0]->enable_auth_background,
+			'system_timezone' => $setting[0]->system_timezone,
+			'system_ip_address' => $setting[0]->system_ip_address,
+			'google_maps_api_key' => $setting[0]->google_maps_api_key,
+			'is_ssl_available' => $setting[0]->is_ssl_available,
+			'is_half_monthly' => $setting[0]->is_half_monthly,
+			'half_deduct_month' => $setting[0]->half_deduct_month,
+			'default_language' => $setting[0]->default_language,
+			'staff_dashboard' => $setting[0]->staff_dashboard,
+			'project_dashboard' => $setting[0]->project_dashboard,
+			'statutory_fixed' => $setting[0]->statutory_fixed,
+			'estimate_terms_condition' => $setting[0]->estimate_terms_condition,
+			'invoice_terms_condition' => $setting[0]->invoice_terms_condition,
+			'all_countries' => $this->Xin_model->get_countries(),
+			''
+		);
+
+
+
+		$data['breadcrumbs'] = $this->lang->line('left_settings');
+		$data['path_url'] = 'settings';
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('60', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/settings", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+
+	public function payment_gateway()
+	{
+
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+		$data['title'] = $this->lang->line('xin_acc_payment_gateway') . ' | ' . $this->Xin_model->site_title();
+		$setting = $this->Xin_model->read_setting_info(1);
+		$data = array(
+			'title' => $this->lang->line('xin_acc_payment_gateway') . ' | ' . $this->Xin_model->site_title(),
+			'paypal_email' => $setting[0]->paypal_email,
+			'paypal_sandbox' => $setting[0]->paypal_sandbox,
+			'paypal_active' => $setting[0]->paypal_active,
+			'stripe_secret_key' => $setting[0]->stripe_secret_key,
+			'stripe_publishable_key' => $setting[0]->stripe_publishable_key,
+			'stripe_active' => $setting[0]->stripe_active,
+			'online_payment_account' => $setting[0]->online_payment_account,
+			'all_bank_cash' => $this->Finance_model->all_bank_cash()
+		);
+		$data['breadcrumbs'] = $this->lang->line('xin_acc_payment_gateway');
+		$data['path_url'] = 'xin_payment_gateway';
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('118', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/payment_gateway_settings", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+	// database backup
+	public function database_backup()
+	{
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+		$data['title'] = $this->lang->line('left_db_backup') . ' | ' . $this->Xin_model->site_title();
+		$setting = $this->Xin_model->read_setting_info(1);
+		$company_info = $this->Xin_model->read_company_setting_info(1);
+		$data['breadcrumbs'] = $this->lang->line('left_db_backup');
+		$data['path_url'] = 'database_backup';
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('62', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/database_backup", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+
+	// system modules
+	public function modules()
+	{
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+		$setting = $this->Xin_model->read_setting_info(1);
+		$data['breadcrumbs'] = $this->lang->line('xin_modules');
+		$data['path_url'] = 'modules_setup';
+		$data = array(
+			'title' => $this->lang->line('xin_modules') . ' | ' . $this->Xin_model->site_title(),
+			'path_url' => 'modules_setup',
+			'breadcrumbs' => $this->lang->line('xin_modules'),
+			'module_recruitment' => $setting[0]->module_recruitment,
+			'module_travel' => $setting[0]->module_travel,
+			'module_performance' => $setting[0]->module_performance,
+			'module_files' => $setting[0]->module_files,
+			'module_awards' => $setting[0]->module_awards,
+			'module_training' => $setting[0]->module_training,
+			'module_inquiry' => $setting[0]->module_inquiry,
+			'module_language' => $setting[0]->module_language,
+			'module_orgchart' => $setting[0]->module_orgchart,
+			'module_accounting' => $setting[0]->module_accounting,
+			'module_events' => $setting[0]->module_events,
+			'module_goal_tracking' => $setting[0]->module_goal_tracking,
+			'module_assets' => $setting[0]->module_assets,
+			'module_payroll' => $setting[0]->module_payroll,
+			'module_chat_box' => $setting[0]->module_chat_box,
+			'module_sales' => $setting[0]->module_sales,
+			'module_purchase' => $setting[0]->module_purchase,
+			'module_purchase_requistion' => $setting[0]->module_purchase_requistion,
+			'module_purchase_order' => $setting[0]->module_purchase_order,
+			'module_supplier' => $setting[0]->module_supplier,
+			'module_quotation' => $setting[0]->module_quotation,
+			'module_invoice' => $setting[0]->module_invoice,
+			'module_vms' => $setting[0]->module_vms,
+			'module_overtime_request' => $setting[0]->module_overtime_request,
+
+			'is_active_sub_departments' => $setting[0]->is_active_sub_departments,
+		);
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('93', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/modules", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+
+	public function backup_database($directory, $outname, $dbhost, $dbuser, $dbpass, $dbname)
+	{
+
+		// check mysqli extension installed
+		if (! function_exists('mysqli_connect')) {
+			die(' This scripts need mysql extension to be running properly ! please resolve!!');
+		}
+		$mysqli = @new mysqli($dbhost, $dbuser, $dbpass, $dbname);
+
+		if ($mysqli->connect_error) {
+			print_r($mysqli->connect_error);
+			return false;
+		}
+		$dir = $directory;
+		$result = '<p> Could not create backup directory on :' . $dir . ' Please Please make sure you have set Directory on 755 or 777 for a while.</p>';
+		$res = true;
+		if (! is_dir($dir)) {
+			if (! @mkdir($dir, 755)) {
+				$res = false;
+			}
+		}
+		$n = 1;
+		if ($res) {
+			$name     = $outname;
+			# counts
+			if (file_exists($dir . '/' . $name . '.sql.gz')) {
+				for ($i = 1; @count(file($dir . '/' . $name . '_' . $i . '.sql.gz')); $i++) {
+					$name = $name;
+					if (! file_exists($dir . '/' . $name . '_' . $i . '.sql.gz')) {
+						$name = $name . '_' . $i;
+						break;
+					}
+				}
+			}
+			$fullname = $dir . '/' . $name . '.sql.gz'; # full structures
+			if (! $mysqli->error) {
+				$sql = "SHOW TABLES";
+				$show = $mysqli->query($sql);
+				while ($r = $show->fetch_array()) {
+					$tables[] = $r[0];
+				}
+				if (! empty($tables)) {
+					//cycle through
+					$return = '';
+					foreach ($tables as $table) {
+						$result     = $mysqli->query('SELECT * FROM ' . $table);
+						$num_fields = $result->field_count;
+						$row2       = $mysqli->query('SHOW CREATE TABLE ' . $table);
+						$row2       = $row2->fetch_row();
+						$return    .=
+							"\n
+		-- ---------------------------------------------------------
+		--
+		-- Table structure for table : `{$table}`
+		--
+		-- ---------------------------------------------------------
+		" . $row2[1] . ";\n";
+						for ($i = 0; $i < $num_fields; $i++) {
+							$n = 1;
+							while ($row = $result->fetch_row()) {
+
+								if ($n++ == 1) { # set the first statements
+									$return .=
+										"
+		--
+		-- Dumping data for table `{$table}`
+		--
+		";
+									/**
+									 * Get structural of fields each tables
+									 */
+									$array_field = array(); #reset ! important to resetting when loop 
+									while ($field = $result->fetch_field()) # get field
+									{
+										$array_field[] = '`' . $field->name . '`';
+									}
+									$array_f[$table] = $array_field;
+									// $array_f = $array_f;
+									# endwhile
+									$array_field = implode(', ', $array_f[$table]); #implode arrays
+									$return .= "INSERT INTO `{$table}` ({$array_field}) VALUES\n(";
+								} else {
+									$return .= '(';
+								}
+								for ($j = 0; $j < $num_fields; $j++) {
+
+									//   $row[$j] = str_replace('\'','\'\'', preg_replace("/\n/","\\n", $row[$j] ) );
+									if (isset($row[$j])) {
+										$return .= is_numeric($row[$j]) ? $row[$j] : '\'' . $row[$j] . '\'';
+									} else {
+										$return .= '\'\'';
+									}
+									if ($j < ($num_fields - 1)) {
+										$return .= ', ';
+									}
+								}
+								$return .= "),\n";
+							}
+							# check matching
+							@preg_match("/\),\n/", $return, $match, false, -3); # check match
+							if (isset($match[0])) {
+								$return = substr_replace($return, ";\n", -2);
+							}
+						}
+
+						$return .= "\n";
+					}
+					$return =
+						"-- ---------------------------------------------------------
+		--
+		-- SIMPLE SQL Dump
+		-- 
+		-- nawa (at) yahoo (dot) com
+		--
+		-- Host Connection Info: " . $mysqli->host_info . "
+		-- Generation Time: " . date('F d, Y \a\t H:i A ( e )') . "
+		-- PHP Version: " . PHP_VERSION . "
+		--
+		-- ---------------------------------------------------------\n\n
+		SET SQL_MODE = \"NO_AUTO_VALUE_ON_ZERO\";
+		SET time_zone = \"+00:00\";
+		/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+		/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+		/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+		/*!40101 SET NAMES utf8 */;
+		" . $return . "
+		/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+		/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+		/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;";
+					# end values result
+					@ini_set('zlib.output_compression', 'Off');
+
+					$gzipoutput = gzencode($return, 9);
+					if (@file_put_contents($fullname, $gzipoutput)) { # 9 as compression levels
+
+						$result = $name . '.sql.gz'; # show the name
+
+					} else { # if could not put file , automaticly you will get the file as downloadable
+						$result = false;
+						// various headers, those with # are mandatory
+						header('Content-Type: application/x-gzip'); // change it to mimetype
+						header("Content-Description: File Transfer");
+						header('Content-Encoding: gzip'); #
+						header('Content-Length: ' . strlen($gzipoutput)); #
+						header('Content-Disposition: attachment; filename="' . $name . '.sql.gz' . '"');
+						header('Cache-Control: no-cache, no-store, max-age=0, must-revalidate');
+						header('Connection: Keep-Alive');
+						header("Content-Transfer-Encoding: binary");
+						header('Expires: 0');
+						header('Pragma: no-cache');
+
+						echo $gzipoutput;
+					}
+				} else {
+					$result = '<p>Error when executing database query to export.</p>' . $mysqli->error;
+				}
+			}
+		} else {
+			$result = '<p>Wrong mysqli input</p>';
+		}
+
+		if ($mysqli && ! $mysqli->error) {
+			@$mysqli->close();
+		}
+		return $result;
+	}
+
+	public function create_database_backup()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		if ($this->input->post('type') === 'backup') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			$db = array('default' => array());
+			// get db credentials
+			require 'application/config/database.php';
+			$hostname = $db['default']['hostname'];
+			$username = $db['default']['username'];
+			$password = $db['default']['password'];
+			$database = $db['default']['database'];
+
+			$dir  = 'uploads/dbbackup/'; // directory files
+			$name = 'backup_' . date('d-m-Y_H_i_s'); // name sql backup
+			$this->backup_database($dir, $name, $hostname, $username, $password, $database); // execute
+
+			$fname = $name . '.sql.gz';
+
+			$data = array(
+				'backup_file' => $fname,
+				'created_at' => date('d-m-Y H:i:s')
+			);
+
+			$result = $this->Xin_model->add_backup($data);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_database_backup_generated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function delete_db_backup()
+	{
+		if ($this->input->post('type') === 'delete_old_backup') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/*Delete backup*/
+			$result = $this->Xin_model->delete_all_backup_record();
+			$baseurl = base_url();
+			$files = glob('uploads/dbbackup/*'); //get all file names
+			foreach ($files as $file) {
+				if (is_file($file))
+					unlink($file); //delete file
+			}
+
+			$Return['result'] = $this->lang->line('xin_success_database_old_backup_deleted');
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// backup list
+	public function database_backup_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/database_backup", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+		$db_backup = $this->Xin_model->all_db_backup();
+
+		$data = array();
+
+		foreach ($db_backup->result() as $r) {
+
+			$created_at = $this->Xin_model->set_date_format($r->created_at);
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_download') . '"><a href="' . site_url() . 'admin/download?type=dbbackup&filename=' . $r->backup_file . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light"><span class="fa fa-download"></span></button></a></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->backup_id . '"><span class="fa fa-trash"></span></button></span>',
+				$r->backup_file,
+				$created_at
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $db_backup->num_rows(),
+			"recordsFiltered" => $db_backup->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function email_template()
+	{
+
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+		$data['title'] = $this->lang->line('left_email_templates') . ' | ' . $this->Xin_model->site_title();
+		$data['breadcrumbs'] = $this->lang->line('left_email_templates');
+		$data['path_url'] = 'email_template';
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('63', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/email_template", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+
+	// email templates > list
+	public function email_template_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/email_template", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$email_template = $this->Xin_model->get_email_templates();
+
+		$data = array();
+
+		foreach ($email_template->result() as $r) {
+
+			if ($r->status == 1) {
+				$status = '<span class="badge badge-pill badge-success">' . $this->lang->line('xin_employees_active') . '</span>';
+			} else {
+				$status = '<span class="badge badge-pill badge-warning">' . $this->lang->line('xin_employees_inactive') . '</span>';
+			}
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light"  data-toggle="modal" data-target=".edit-modal-data"  data-template_id="' . $r->template_id . '"><span class="fa fa-pencil"></span></button></span>',
+				$r->name,
+				$r->subject,
+				$status
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $email_template->num_rows(),
+			"recordsFiltered" => $email_template->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	// security level type > list
+	public function security_level_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_security_level_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->type_id . '" data-field_type="security_level"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->type_id . '" data-token_type="security_level"><span class="fa fa-trash"></span></button></span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function term_condition_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->term_id . '" data-field_type="ed_term_condition"><span class="fa fa-pencil"></span></button></span>
+						 <span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->term_id . '" data-token_type="term_condition_level"><span class="fa fa-trash"></span></button></span>',
+				$r->term_title
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function project_type_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('xin_project_type');
+		// $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->project_type_id  . '" data-field_type="ed_project_type"><span class="fa fa-pencil"></span></button></span>
+						<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->project_type_id  . '" data-token_type="project_type_level"><span class="fa fa-trash"></span></button></span>',
+				$r->project_type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function purchase_purpose_type_info()
+	{
+		if ($this->input->post('type') == 'purpose_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('purpose_type') === '') {
+				$Return['error'] = "Purchase Type Required";
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'purpose_title' => $this->input->post('purchase_type')
+			);
+			// print_r($data);exit;
+			// $result = $this->Xin_model->add_project_type($data);
+			$result = $this->db->insert('purchase_purpose', $data);
+			if ($result) {
+				$Return['result'] = "Purchase Purpose added Successfull";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function purchase_type_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('purchase_purpose');
+		// $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id  . '" data-field_type="ed_purchase_type"><span class="fa fa-pencil"></span></button></span>
+						<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id  . '" data-token_type="purpose_level"><span class="fa fa-trash"></span></button></span>',
+				$r->purpose_title
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function delivery_time_info()
+	{
+		if ($this->input->post('type') == 'delivery_time_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('delivery_type') === '') {
+				$Return['error'] = "Delivery Week Required";
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'delivery_time' => $this->input->post('delivery_type')
+			);
+			// print_r($data);exit;
+			// $result = $this->Xin_model->add_project_type($data);
+			$result = $this->db->insert('delivery_weeks', $data);
+			if ($result) {
+				$Return['result'] = "Delevery Week added Successfull";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		} else {
+			echo "else part";
+		}
+	}
+
+	public function delivery_type_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('delivery_weeks');
+		// $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id  . '" data-field_type="ed_purchase_type"><span class="fa fa-pencil"></span></button></span>
+						<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id  . '" data-token_type="delivery_time"><span class="fa fa-trash"></span></button></span>',
+				$r->delivery_time
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+
+	public function pay_type_info()
+	{
+		if ($this->input->post('type') == 'pay_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('delivery_type') === '') {
+				$Return['error'] = "Payment Method Required";
+			}
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'method_name' => $this->input->post('pay_type')
+			);
+			// print_r($data);exit;
+			// $result = $this->Xin_model->add_project_type($data);
+			$result = $this->db->insert('xin_payment_method', $data);
+			if ($result) {
+				$Return['result'] = "Payment Method Added Successfull";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function idtype_info()
+	{
+		if ($this->input->post('type') == 'idtype_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('idtype') === '') {
+				$Return['error'] = "ID Required";
+			}
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'id_name' => $this->input->post('idtype')
+			);
+			// print_r($data);exit;
+			// $result = $this->Xin_model->add_project_type($data);
+			$result = $this->db->insert('xin_person_id_type', $data);
+			if ($result) {
+				$Return['result'] = "ID type Added Successfull";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function delete_idtype()
+	{
+		// dd($this->input->post());
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_idtype_record($id);
+			if (isset($id)) {
+				$Return['result'] = "ID Type Delete Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	public function pay_type_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('xin_payment_method');
+		// $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+						<button 
+							type="button" 
+							class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+							data-toggle="modal" 
+							data-target=".edit_setting_datail" 
+							data-field_id="' . $r->payment_method_id  . '" 
+							data-field_type="payment_method"
+						>
+								<span class="fa fa-pencil"></span>
+						</button>
+					</span>
+					<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+						<button 
+							type="button" 
+							class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+							data-toggle="modal" 
+							data-target=".delete-modal" 
+							data-record-id="' . $r->payment_method_id  . '" 
+							data-token_type="payment_method"
+						>
+							<span class="fa fa-trash"></span>
+						</button>
+					</span>',
+				$r->method_name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function idtype_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('xin_person_id_type');
+		// $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id  . '" data-field_type="ed_idtype"><span class="fa fa-pencil"></span></button></span>
+						<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id  . '" data-token_type="idtype"><span class="fa fa-trash"></span></button></span>',
+				$r->id_name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function read_tempalte()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$id = $this->input->get('template_id');
+		$result = $this->Xin_model->read_email_template_info($id);
+		$data = array(
+			'template_id' => $result[0]->template_id,
+			'template_code' => $result[0]->template_code,
+			'name' => $result[0]->name,
+			'subject' => $result[0]->subject,
+			'message' => $result[0]->message,
+			'status' => $result[0]->status
+		);
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view('admin/settings/dialog_email_template', $data);
+		} else {
+			redirect('admin/');
+		}
+	}
+
+	public function password_read()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$id = $this->input->get('user_id');
+		$result = $this->Xin_model->read_user_info($id);
+		$data = array(
+			'user_id' => $result[0]->user_id,
+		);
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view('admin/settings/dialog_constants', $data);
+		} else {
+			redirect('admin/');
+		}
+	}
+
+	public function policy_read()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view('admin/settings/dialog_constants', $data);
+		} else {
+			redirect('admin/');
+		}
+	}
+
+	// Validate and update info in database
+	public function update_template()
+	{
+
+		if ($this->input->post('edit_type') == 'update_template') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_name_field');
+			} else if ($this->input->post('subject') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_subject');
+			} else if ($this->input->post('status') === '') {
+				$Return['error'] = $this->lang->line('xin_error_template_status');
+			} else if ($this->input->post('message') === '') {
+				$Return['error'] = $this->lang->line('xin_project_message');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$message = $this->input->post('message');
+			$new_message = htmlspecialchars(addslashes($message), ENT_QUOTES);
+
+			$data = array(
+				'name' => $this->input->post('name'),
+				'subject' => $this->input->post('subject'),
+				'status' => $this->input->post('status'),
+				'message' => $new_message
+			);
+
+			$result = $this->Xin_model->update_email_template_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_email_template_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// get all constants > all types
+	public function constants()
+	{
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+		$data['title'] = $this->lang->line('left_constants') . ' | ' . $this->Xin_model->site_title();
+		//$setting = $this->Xin_model->read_setting_info(1);
+		$company_info = $this->Xin_model->read_company_setting_info(1);
+		$data['breadcrumbs'] = $this->lang->line('left_constants');
+		$data['all_companies'] = $this->Xin_model->get_companies();
+		$data['path_url'] = 'constants';
+		$data['all_locations'] = $this->Location_model->get_locationsSite();
+		$data['activity_categories'] = $this->Xin_model->get_activity();
+
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('61', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/constants", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+
+	// Validate and update info in database
+	public function company_info()
+	{
+
+		if ($this->input->post('type') == 'company_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			if ($this->input->post('company_name') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_company_name');
+			} else if ($this->input->post('website') === '') {
+				$Return['error'] = $this->lang->line('xin_error_website_field');
+			} else if ($this->input->post('contact_person') === '') {
+				$Return['error'] = $this->lang->line('xin_error_contact_person');
+			} else if ($this->input->post('email') === '') {
+				$Return['error'] = $this->lang->line('xin_error_cemail_field');
+			} else if (!filter_var($this->input->post('email'), FILTER_VALIDATE_EMAIL)) {
+				$Return['error'] = $this->lang->line('xin_employee_error_invalid_email');
+			} else if ($this->input->post('phone') === '') {
+				$Return['error'] = $this->lang->line('xin_error_phone_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'company_name' => $this->input->post('company_name'),
+				'contact_person' => $this->input->post('contact_person'),
+				'website_url' => $this->input->post('website'),
+				'starting_year' => $this->input->post('starting_year'),
+				'company_email' => $this->input->post('company_email'),
+				'company_contact' => $this->input->post('company_contact'),
+				'email' => $this->input->post('email'),
+				'phone' => $this->input->post('phone'),
+				'address_1' => $this->input->post('address_1'),
+				'address_2' => $this->input->post('address_2'),
+				'city' => $this->input->post('city'),
+				'state' => $this->input->post('state'),
+				'zipcode' => $this->input->post('zipcode'),
+				'country' => $this->input->post('country'),
+			);
+
+			$result = $this->Xin_model->update_company_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_company_info_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function logo_info()
+	{
+
+		if ($this->input->post('type') == 'logo_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			if ($_FILES['p_file']['size'] == 0) {
+				$Return['error'] = $this->lang->line('xin_error_select_first_logo');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			if (is_uploaded_file($_FILES['p_file']['tmp_name'])) {
+				//checking image type
+				$allowed =  array('png', 'jpg', 'jpeg', 'pdf', 'gif');
+				$filename = $_FILES['p_file']['name'];
+				$ext = pathinfo($filename, PATHINFO_EXTENSION);
+
+				if (in_array($ext, $allowed)) {
+					$tmp_name = $_FILES["p_file"]["tmp_name"];
+					$profile = "uploads/logo/";
+					$set_img = base_url() . "uploads/logo/";
+					// basename() may prevent filesystem traversal attacks;
+					// further validation/sanitation of the filename may be appropriate
+					$name = basename($_FILES["p_file"]["name"]);
+					$newfilename = 'logo_' . round(microtime(true)) . '.' . $ext;
+					move_uploaded_file($tmp_name, $profile . $newfilename);
+					$fname = $newfilename;
+				} else {
+					$Return['error'] = $this->lang->line('xin_error_logo_first_attachment');
+				}
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'logo' => $fname,
+			);
+			$result = $this->Xin_model->update_company_info_record($data, $id);
+			if ($result == TRUE) {
+				$Return['img'] = $set_img . $fname;
+				$Return['result'] = $this->lang->line('xin_success_system_logo_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function logo_favicon()
+	{
+
+		if ($this->input->post('type') == 'logo_favicon') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			if ($_FILES['favicon']['size'] == 0) {
+				$Return['error'] = $this->lang->line('xin_error_select_favicon');
+			}
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			if (is_uploaded_file($_FILES['favicon']['tmp_name'])) {
+				//checking image type
+				$allowed3 =  array('png', 'jpg', 'gif', 'ico');
+				$filename3 = $_FILES['favicon']['name'];
+				$ext3 = pathinfo($filename3, PATHINFO_EXTENSION);
+
+				if (in_array($ext3, $allowed3)) {
+					$tmp_name3 = $_FILES["favicon"]["tmp_name"];
+					$profile3 = "uploads/logo/favicon/";
+					$set_img3 = base_url() . "uploads/logo/favicon/";
+					// basename() may prevent filesystem traversal attacks;
+					// further validation/sanitation of the filename may be appropriate
+					$name = basename($_FILES["favicon"]["name"]);
+					$newfilename3 = 'favicon_' . round(microtime(true)) . '.' . $ext3;
+					move_uploaded_file($tmp_name3, $profile3 . $newfilename3);
+					$fname3 = $newfilename3;
+				} else {
+					$Return['error'] = $this->lang->line('xin_error_logo_favicon_attachment');
+				}
+			}
+
+
+			$data = array(
+				'favicon' => $fname3
+			);
+			$result = $this->Xin_model->update_company_info_record($data, $id);
+			if ($result == TRUE) {
+				$Return['img3'] = $set_img3 . $fname3;
+				$Return['result'] = $this->lang->line('xin_success_system_logo_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function profile_background()
+	{
+
+		if ($this->input->post('type') == 'profile_background') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+
+			$id = $this->input->post('user_id');
+
+			if ($_FILES['p_file']['size'] == 0) {
+				$Return['csrf_hash'] = $this->security->get_csrf_hash();
+				$Return['error'] = $this->lang->line('xin_error_select_profile_cover');
+			} else {
+				if (is_uploaded_file($_FILES['p_file']['tmp_name'])) {
+					//checking image type
+					$allowed =  array('png', 'jpg', 'jpeg', 'pdf', 'gif');
+					$filename = $_FILES['p_file']['name'];
+					$ext = pathinfo($filename, PATHINFO_EXTENSION);
+
+					if (in_array($ext, $allowed)) {
+						$tmp_name = $_FILES["p_file"]["tmp_name"];
+						$profile = "uploads/profile/background/";
+						$set_img = base_url() . "uploads/profile/background/";
+						// basename() may prevent filesystem traversal attacks;
+						// further validation/sanitation of the filename may be appropriate
+						$name = basename($_FILES["p_file"]["name"]);
+						$newfilename = 'profile_background_' . round(microtime(true)) . '.' . $ext;
+						move_uploaded_file($tmp_name, $profile . $newfilename);
+						$fname = $newfilename;
+
+						$data = array(
+							'profile_background' => $fname
+						);
+						$result = $this->Employees_model->basic_info($data, $id);
+						if ($result == TRUE) {
+							$Return['profile_background'] = $set_img . $fname;
+							$Return['result'] = $this->lang->line('xin_success_profile_background_updated');
+						} else {
+							$Return['error'] = $this->lang->line('xin_error_msg');
+						}
+						$Return['csrf_hash'] = $this->security->get_csrf_hash();
+						$this->output($Return);
+						exit;
+					} else {
+						$Return['csrf_hash'] = $this->security->get_csrf_hash();
+						$Return['error'] = $this->lang->line('xin_error_attatchment_type');
+					}
+				}
+			}
+
+			if ($Return['error'] != '') {
+				$Return['csrf_hash'] = $this->security->get_csrf_hash();
+				$this->output($Return);
+			}
+		}
+	}
+
+	// Validate and update info in database
+	public function payroll_config()
+	{
+
+		if ($this->input->post('type') == 'payroll_config') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'is_payslip_password_generate' => $this->input->post('payslip_password_generate'),
+				'payslip_password_format' => $this->input->post('payslip_password_format'),
+				'is_half_monthly' => $this->input->post('is_half_monthly'),
+				'half_deduct_month' => $this->input->post('half_deduct_month')
+			);
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_payroll_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+		}
+	}
+
+	// Validate and update info in database
+	public function system_info()
+	{
+
+		if ($this->input->post('type') == 'system_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			if (trim($this->input->post('application_name')) === '') {
+				$Return['error'] = $this->lang->line('xin_error_application_name_field');
+			} else if ($this->input->post('default_currency_symbol') === '') {
+				$Return['error'] = $this->lang->line('xin_error_default_currency_field');
+			} else if ($this->input->post('show_currency') === '') {
+				$Return['error'] = $this->lang->line('xin_error_default_currency_symbol');
+			} else if ($this->input->post('currency_position') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_position');
+			} else if ($this->input->post('date_format') === '') {
+				$Return['error'] = $this->lang->line('xin_error_date_format_field');
+			} else if ($this->input->post('footer_text') === '') {
+				$Return['error'] = $this->lang->line('xin_error_footer_text');
+			} else if ($this->input->post('employee_login_id') === '') {
+				$Return['error'] = $this->lang->line('xin_error_employee_login_id_field');
+			} else if ($this->input->post('system_timezone') === '') {
+				$Return['error'] = $this->lang->line('xin_error_timezone_field');
+			} else if ($this->input->post('system_ip_address') === '') {
+				$Return['error'] = $this->lang->line('xin_error_sys_ip_address_field');
+			} else if ($this->input->post('google_maps_api_key') === '') {
+				$Return['error'] = $this->lang->line('xin_error_gmap_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'application_name' => $this->input->post('application_name'),
+				'default_currency_symbol' => $this->input->post('default_currency_symbol'),
+				'default_currency' => $this->input->post('default_currency_symbol'),
+				'show_currency' => $this->input->post('show_currency'),
+				'currency_position' => $this->input->post('currency_position'),
+				'date_format_xi' => $this->input->post('date_format'),
+				'footer_text' => $this->input->post('footer_text'),
+				'enable_page_rendered' => $this->input->post('enable_page_rendered'),
+				'enable_current_year' => $this->input->post('enable_current_year'),
+				'employee_login_id' => $this->input->post('employee_login_id'),
+				'enable_auth_background' => $this->input->post('enable_auth_background'),
+				'system_timezone' => $this->input->post('system_timezone'),
+				'google_maps_api_key' => $this->input->post('google_maps_api_key'),
+				'is_ssl_available' => $this->input->post('is_ssl_available'),
+				'default_language' => $this->input->post('default_language'),
+				'statutory_fixed' => $this->input->post('statutory_fixed'),
+				'invoice_terms_condition' => $this->input->post('invoice_terms_condition'),
+				'estimate_terms_condition' => $this->input->post('estimate_terms_condition'),
+				'staff_dashboard' => $this->input->post('staff_dashboard'),
+				'project_dashboard' => $this->input->post('project_dashboard'),
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_system_configuration_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function modules_info()
+	{
+
+		if ($this->input->get('type') == 'modules_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'module_recruitment' => $this->input->get('mrecruitment'),
+				'module_travel' => $this->input->get('mtravel'),
+				'module_files' => $this->input->get('mfiles'),
+				'module_language' => $this->input->get('mlanguage'),
+				'module_orgchart' => $this->input->get('morgchart'),
+				'module_events' => $this->input->get('mevents'),
+				'module_chat_box' => $this->input->get('chatbox'),
+				'is_active_sub_departments' => $this->input->get('is_sub_departments'),
+				'module_payroll' => $this->input->get('module_payroll'),
+				'module_performance' => $this->input->get('module_performance'),
+				'module_sales' => $this->input->get('module_sales'),
+				'module_purchase' => $this->input->get('module_purchase'),
+				'module_purchase_requistion' => $this->input->get('module_purchase_requistion'),
+				'module_purchase_order' => $this->input->get('module_purchase_order'),
+				'module_supplier' => $this->input->get('module_supplier'),
+				'module_quotation' => $this->input->get('module_quotation'),
+				'module_invoice' => $this->input->get('module_invoice'),
+				'module_vms' => $this->input->get('module_vms'),
+				'module_overtime_request' => $this->input->get('module_overtime_request')
+
+
+			);
+			//echo "<pre>";print_r($data);exit;
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_system_modules_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function layout_skin_info()
+	{
+
+		if ($this->input->get('type') == 'hrsale_layout_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = $this->input->get('user_session_id');
+
+			$data = array(
+				'fixed_header' => $this->input->get('fixed_layout_hrsale'),
+				'boxed_wrapper' => $this->input->get('boxed_layout_hrsale'),
+				'compact_sidebar' => $this->input->get('sidebar_layout_hrsale')
+			);
+
+			$result = $this->Employees_model->basic_info($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_system_layout_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function role_info()
+	{
+
+		if ($this->input->post('type') == 'role_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'employee_manage_own_contact' => $this->input->post('employee_manage_own_contact'),
+				'employee_manage_own_social' => $this->input->post('employee_manage_own_social'),
+				'employee_manage_own_bank_account' => $this->input->post('employee_manage_own_bank_account'),
+				'employee_manage_own_qualification' => $this->input->post('employee_manage_own_qualification'),
+				'employee_manage_own_work_experience' => $this->input->post('employee_manage_own_work_experience'),
+				'employee_manage_own_document' => $this->input->post('employee_manage_own_document'),
+				'employee_manage_own_picture' => $this->input->post('employee_manage_own_picture'),
+				'employee_manage_own_profile' => $this->input->post('employee_manage_own_profile'),
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_role_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function sidebar_setting_info()
+	{
+
+		if ($this->input->post('type') == 'other_settings') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'enable_attendance' => $this->input->post('enable_attendance'),
+				'enable_job_application_candidates' => $this->input->post('enable_job'),
+				'enable_profile_background' => $this->input->post('enable_profile_background'),
+				'enable_email_notification' => $this->input->post('role_email_notification'),
+				'notification_close_btn' => $this->input->post('close_btn'),
+				'notification_bar' => $this->input->post('notification_bar'),
+				'enable_policy_link' => $this->input->post('role_policy_link'),
+				'enable_layout' => $this->input->post('enable_layout'),
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_setting_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function attendance_info()
+	{
+
+		if ($this->input->post('type') == 'attendance_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'enable_attendance' => $this->input->post('enable_attendance'),
+				'enable_clock_in_btn' => $this->input->post('enable_clock_in_btn')
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_attendance_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function email_info()
+	{
+
+		if ($this->input->post('type') == 'email_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'enable_email_notification' => $this->input->post('enable_email_notification')
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+			$cdata = array(
+				'email_type' => $this->input->post('email_type'),
+				'smtp_host' => $this->input->post('smtp_host'),
+				'smtp_username' => $this->input->post('smtp_username'),
+				'smtp_password' => $this->input->post('smtp_password'),
+				'smtp_port' => $this->input->post('smtp_port'),
+				'smtp_secure' => $this->input->post('smtp_secure')
+			);
+			$this->Xin_model->update_email_config_record($cdata, 1);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_email_notify_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function job_info()
+	{
+
+		if ($this->input->post('type') == 'job_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			if ($this->input->post('job_application_format') === '') {
+				$Return['error'] = $this->lang->line('xin_error_job_app_format');
+			}
+
+			if ($Return['error'] != '') {
+				$hrm_f->output($Return);
+			}
+			$job_format = str_replace(array('php', '', 'js', '', 'html', ''), '', $this->input->post('job_application_format'));
+			$id = 1;
+
+			$data = array(
+				'enable_job_application_candidates' => $this->input->post('enable_job'),
+				'job_application_format' => $job_format
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_job_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function animation_effect_info()
+	{
+
+		if ($this->input->post('type') == 'animation_effect_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'animation_effect' => $this->input->post('animation_effect'),
+				'animation_effect_topmenu' => $this->input->post('animation_effect_topmenu'),
+				'animation_effect_modal' => $this->input->post('animation_effect_modal')
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_animation_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function notification_position_info()
+	{
+
+		if ($this->input->post('type') == 'notification_position_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			if ($this->input->post('notification_position') === '') {
+				$Return['error'] = $this->lang->line('xin_error_notify_position');
+			}
+
+			if ($Return['error'] != '') {
+				$hrm_f->output($Return);
+			}
+			$id = 1;
+
+			$data = array(
+				'notification_position' => $this->input->post('notification_position'),
+				'notification_close_btn' => $this->input->post('notification_close_btn'),
+				'notification_bar' => $this->input->post('notification_bar')
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_notify_position_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function delete_single_backup()
+	{
+		/* Define return | here result is used to return user data and error for error message */
+		$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+		$id = $this->uri->segment(4);
+		$Return['csrf_hash'] = $this->security->get_csrf_hash();
+		$result = $this->Xin_model->delete_single_backup_record($id);
+		if (isset($id)) {
+			$Return['result'] = $this->lang->line('xin_success_database_backup_deleted');
+		} else {
+			$Return['error'] = $this->lang->line('xin_error_msg');
+		}
+		$this->output($Return);
+	}
+
+	/*  ALL CONSTANTS */
+
+	// Contract Type > list
+	public function contract_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$contract_type = $this->Xin_model->get_contract_types();
+
+		$data = array();
+
+		foreach ($contract_type->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->contract_type_id . '" data-field_type="contract_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->contract_type_id . '" data-token_type="contract_type"><span class="fa fa-trash"></span></button></span>',
+				$r->name,
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $contract_type->num_rows(),
+			"recordsFiltered" => $contract_type->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Education Level > list
+	public function education_level_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_qualification_education();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->education_level_id . '" data-field_type="education_level"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->education_level_id . '" data-token_type="education_level"><span class="fa fa-trash"></span></button></span>',
+				$r->education_level_id,
+				$r->name,
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Language > list
+	public function qualification_language_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_qualification_language();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->language_id . '" data-field_type="qualification_language"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->language_id . '"  data-token_type="qualification_language"><span class="fa fa-trash"></span></button></span>',
+				$r->name,
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Skill > list
+	public function qualification_skill_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_qualification_skill();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->skill_id . '" data-field_type="qualification_skill"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->skill_id . '" data-token_type="qualification_skill"><span class="fa fa-trash"></span></button></span>',
+				$r->name,
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Document Type > list
+	public function document_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_document_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->document_type_id . '" data-field_type="document_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->document_type_id . '" data-token_type="document_type"><span class="fa fa-trash"></span></button></span>',
+				$r->document_type,
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Award Type > list
+	public function award_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_award_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->award_type_id . '" data-field_type="award_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->award_type_id . '" data-token_type="award_type"><span class="fa fa-trash"></span></button></span>',
+				$r->award_type,
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Leave Type > list
+	public function leave_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_leave_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->leave_type_id . '" data-field_type="leave_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->leave_type_id . '" data-token_type="leave_type"><span class="fa fa-trash"></span></button></span>',
+				$r->type_name,
+				($r->is_paid) ? 'Yes' : 'No'
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Warning Type > list
+	public function warning_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_warning_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->warning_type_id . '" data-field_type="warning_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->warning_type_id . '" data-token_type="warning_type"><span class="fa fa-trash"></span></button></span>',
+				$r->type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Ethnicity Type > list
+	public function ethnicity_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_ethnicity_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->ethnicity_type_id . '" data-field_type="ethnicity_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->ethnicity_type_id . '" data-token_type="ethnicity_type"><span class="fa fa-trash"></span></button></span>',
+				$r->ethnicity_type_id,
+				$r->type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Income Type > list
+	public function income_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_income_categories();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->category_id . '" data-field_type="income_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->category_id . '" data-token_type="income_type"><span class="fa fa-trash"></span></button></span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Termination Type > list
+	public function termination_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_termination_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->termination_type_id . '" data-field_type="termination_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->termination_type_id . '" data-token_type="termination_type"><span class="fa fa-trash"></span></button></span>',
+				$r->type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Expense Type > list
+	public function expense_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_expense_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+			// get company
+			$company = $this->Xin_model->read_company_info($r->company_id);
+			if (!is_null($company)) {
+				$comp_name = $company[0]->name;
+			} else {
+				$comp_name = '--';
+			}
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->expense_type_id . '" data-field_type="expense_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->expense_type_id . '" data-token_type="expense_type"><span class="fa fa-trash"></span></button></span>',
+				$comp_name,
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Job Type > list
+	public function job_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_job_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->job_type_id . '" data-field_type="job_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->job_type_id . '" data-token_type="job_type"><span class="fa fa-trash"></span></button></span>',
+				$r->type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Job Categories > list
+	public function job_category_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_job_categories();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->category_id . '" data-field_type="job_category"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->category_id . '" data-token_type="job_category"><span class="fa fa-trash"></span></button></span>',
+				$r->category_name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Exit Type > list
+	public function exit_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_exit_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->exit_type_id . '" data-field_type="exit_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->exit_type_id . '" data-token_type="exit_type"><span class="fa fa-trash"></span></button></span>',
+				$r->type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function activity_category_list()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+		// Fetch the Activity Categories from the model
+		$activity_categories = $this->Xin_model->get_activity_categories();
+		// dd($activity_categories);
+		$data = array();
+
+		// Loop through each activity category and prepare rows for the table
+		foreach ($activity_categories->result() as $r) {
+			$data[] = array(
+				// Action buttons for Edit and Delete
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+                <button type="button" 
+                    class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+                    data-toggle="modal" 
+                    data-target=".edit_setting_datail" 
+                    data-field_id="' . $r->id . '" 
+                    data-field_type="activity_category"
+                >
+                    <span class="fa fa-pencil"></span>
+                </button>
+            </span>
+            <span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+                <button type="button" 
+                    class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+                    data-toggle="modal" 
+                    data-target=".delete-modal" 
+                    data-record-id="' . $r->id . '" 
+                    data-token_type="activity_category"
+                >
+                    <span class="fa fa-trash"></span>
+                </button>
+            </span>',
+				// The name of the Activity Category
+				$r->name
+			);
+		}
+
+		// Prepare the output for the DataTable
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $activity_categories->num_rows(),
+			"recordsFiltered" => $activity_categories->num_rows(),
+			"data" => $data
+		);
+
+		// Return the data in JSON format for the DataTable
+		echo json_encode($output);
+		exit();
+	}
+	public function sub_activity_category_list()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+		// Fetch the Sub-Activity Categories from the model
+		$sub_activity_categories = $this->Xin_model->get_sub_activity_categories();
+
+		$data = array();
+
+		// Loop through each sub-activity category and prepare rows for the table
+		foreach ($sub_activity_categories->result() as $r) {
+			$data[] = array(
+				// Action buttons for Edit and Delete
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+                <button type="button" 
+                    class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+                    data-toggle="modal" 
+                    data-target=".edit_setting_datail" 
+                    data-field_id="' . $r->id . '" 
+                    data-field_type="sub_activity_category"
+                >
+                    <span class="fa fa-pencil"></span>
+                </button>
+            </span>
+            <span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+                <button type="button" 
+                    class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+                    data-toggle="modal" 
+                    data-target=".delete-modal" 
+                    data-record-id="' . $r->id . '" 
+                    data-token_type="sub_activity_category"
+                >
+                    <span class="fa fa-trash"></span>
+                </button>
+            </span>',
+				// Sub-Activity Name and Activity Category
+				$r->sub_activity_name,  // Sub-Activity Name
+				$r->activity_category_name  // Associated Activity Category
+			);
+		}
+
+		// Prepare the output for the DataTable
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $sub_activity_categories->num_rows(),
+			"recordsFiltered" => $sub_activity_categories->num_rows(),
+			"data" => $data
+		);
+
+		// Return the data in JSON format for the DataTable
+		echo json_encode($output);
+		exit();
+	}
+
+	public function safety_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_safety_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+					<button type="button" 
+						class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+						data-toggle="modal" 
+						data-target=".edit_setting_datail" 
+						data-field_id="' . $r->id . '" 
+						data-field_type="safety_type"
+					>
+						<span class="fa fa-pencil"></span>
+					</button>
+				</span>
+				<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+					<button type="button" 
+						class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+						data-toggle="modal" 
+						data-target=".delete-modal" 
+						data-record-id="' . $r->id . '" 
+						data-token_type="safety_type"
+					>
+						<span class="fa fa-trash"></span>
+					</button>
+				</span>',
+				$r->name,
+				$r->description,
+				'<img src="' . base_url() . 'uploads/safety_img/' . $r->image_path . '" width="32" height="32" alt="">'
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function petty_category_list()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_petty_category();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+					<button type="button" 
+						class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+						data-toggle="modal" 
+						data-target=".edit_setting_datail" 
+						data-field_id="' . $r->id . '" 
+						data-field_type="petty_category"
+					>
+						<span class="fa fa-pencil"></span>
+					</button>
+				</span>
+				<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+					<button type="button" 
+						class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+						data-toggle="modal" 
+						data-target=".delete-modal" 
+						data-record-id="' . $r->id . '" 
+						data-token_type="petty_category"
+					>
+						<span class="fa fa-trash"></span>
+					</button>
+				</span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	// public function petty_site_list()
+	// {
+	// 	$data['title'] = $this->Xin_model->site_title();
+	// 	$session = $this->session->userdata('username');
+	// 	if (!empty($session)) {
+	// 		$this->load->view("admin/settings/constants", $data);
+	// 	} else {
+	// 		redirect('admin/');
+	// 	}
+	// 	// Datatables Variables
+	// 	$draw = intval($this->input->get("draw"));
+	// 	$start = intval($this->input->get("start"));
+	// 	$length = intval($this->input->get("length"));
+
+
+	// 	$constant = $this->Xin_model->get_petty_site();
+
+	// 	$data = array();
+
+	// 	foreach ($constant->result() as $r) {
+
+	// 		$data[] = array(
+	// 			'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+	// 				<button type="button" 
+	// 					class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+	// 					data-toggle="modal" 
+	// 					data-target=".edit_setting_datail" 
+	// 					data-field_id="' . $r->id . '" 
+	// 					data-field_type="petty_site"
+	// 				>
+	// 					<span class="fa fa-pencil"></span>
+	// 				</button>
+	// 			</span>
+	// 			<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+	// 				<button type="button" 
+	// 					class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+	// 					data-toggle="modal" 
+	// 					data-target=".delete-modal" 
+	// 					data-record-id="' . $r->id . '" 
+	// 					data-token_type="petty_site"
+	// 				>
+	// 					<span class="fa fa-trash"></span>
+	// 				</button>
+	// 			</span>',
+	// 			$r->name
+	// 		);
+	// 	}
+
+	// 	$output = array(
+	// 		"draw" => $draw,
+	// 		"recordsTotal" => $constant->num_rows(),
+	// 		"recordsFiltered" => $constant->num_rows(),
+	// 		"data" => $data
+	// 	);
+
+	// 	echo json_encode($output);
+	// 	exit();
+	// }
+	public function petty_site_list()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+		$constant = $this->Xin_model->get_petty_site();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$action_buttons = '<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+            <button type="button" 
+                class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+                data-toggle="modal" 
+                data-target=".edit_setting_datail" 
+                data-field_id="' . $r->id . '" 
+                data-field_type="petty_site"
+            >
+                <span class="fa fa-pencil"></span>
+            </button>
+        </span>
+        <span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+            <button type="button" 
+                class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+                data-toggle="modal" 
+                data-target=".delete-modal" 
+                data-record-id="' . $r->id . '" 
+                data-token_type="petty_site"
+            >
+                <span class="fa fa-trash"></span>
+            </button>
+        </span>';
+
+			$data[] = array(
+				$action_buttons,
+				$r->name,
+				!empty($r->location_name) ? $r->location_name : '--' // Added Location column
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function petty_account_list()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_petty_account();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+					<button type="button" 
+						class="btn icon-btn btn-xs btn-default waves-effect waves-light" 
+						data-toggle="modal" 
+						data-target=".edit_setting_datail" 
+						data-field_id="' . $r->id . '" 
+						data-field_type="petty_account"
+					>
+						<span class="fa fa-pencil"></span>
+					</button>
+				</span>
+				<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+					<button type="button" 
+						class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" 
+						data-toggle="modal" 
+						data-target=".delete-modal" 
+						data-record-id="' . $r->id . '" 
+						data-token_type="petty_account"
+					>
+						<span class="fa fa-trash"></span>
+					</button>
+				</span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Travel Arrangement Type > list
+	public function travel_arr_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_travel_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->arrangement_type_id . '" data-field_type="travel_arr_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->arrangement_type_id . '" data-token_type="travel_arr_type"><span class="fa fa-trash"></span></button></span>',
+				$r->type
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Payment Method > list
+	public function payment_method_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_payment_method();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->payment_method_id . '" data-field_type="payment_method"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->payment_method_id . '" data-token_type="payment_method"><span class="fa fa-trash"></span></button></span>',
+				$r->method_name,
+				$r->payment_percentage . '%',
+				$r->account_number
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Currency type > list
+	public function currency_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_currency_types();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->currency_id . '" data-field_type="currency_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->currency_id . '" data-token_type="currency_type"><span class="fa fa-trash"></span></button></span>',
+				$r->name,
+				$r->code,
+				$r->symbol
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	// Company type > list
+	public function company_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_company_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->type_id . '" data-field_type="company_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->type_id . '" data-token_type="company_type"><span class="fa fa-trash"></span></button></span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	/*  Add constant data */
+
+	/* Packing Type List */
+
+	public function packing_type_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_packing_type();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->type_id . '" data-field_type="packing_type"><span class="fa fa-pencil"></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->type_id . '" data-token_type="packing_type"><span class="fa fa-trash"></span></button></span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	/* GST List
+	 	 /* Packing Type List */
+
+	public function gst_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_gst();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->gst_id . '" data-field_type="gst"><span class="fa fa-pencil"></span></button></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->gst_id . '" data-token_type="gst"><span class="fa fa-trash"></span></button></span>',
+				$r->gst
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function payment_term_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_payment_term();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->payment_term_id  . '" data-field_type="payment_term"><span class="fa fa-pencil"></span></button></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->payment_term_id . '" data-token_type="payment_term"><span class="fa fa-trash"></span></button></span>',
+				$r->payment_term
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function shipping_term_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('xin_shipping_term');
+		//  $this->Xin_model->get_payment_term();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->shipping_term_id  . '" data-field_type="shipping_term"><span class="fa fa-pencil"></span></button></span></button></span>
+			 				  <span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->shipping_term_id . '" data-token_type="shipping_term"><span class="fa fa-trash"></span></button></span>',
+				$r->shipping_term
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+
+
+	public function unit_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_unit();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->unit_id  . '" data-field_type="unit"><span class="fa fa-pencil"></span></button></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->unit_id . '" data-token_type="unit"><span class="fa fa-trash"></span></button></span>',
+				$r->unit
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	// Validate and add info in database
+	public function project_type_info()
+	{
+
+		if ($this->input->post('type') == 'project_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('project_type') === '') {
+				$Return['error'] = "Project Type Required";
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'project_type' => $this->input->post('project_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+			// print_r($data);exit;
+			$result = $this->Xin_model->add_project_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = "Project Type added Successfull";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function contract_type_info()
+	{
+
+		if ($this->input->post('type') == 'contract_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('contract_type') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_contract_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('contract_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+			$result = $this->Xin_model->add_contract_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_contract_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function document_type_info()
+	{
+
+		if ($this->input->post('type') == 'document_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('document_type') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_d_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'document_type' => $this->input->post('document_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+			$result = $this->Xin_model->add_document_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_document_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function edu_level_info()
+	{
+
+		if ($this->input->post('type') == 'edu_level_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_education_level');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_edu_level($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_education_level_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function edu_language_info()
+	{
+
+		if ($this->input->post('type') == 'edu_language_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_education_language');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_edu_language($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_education_language_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function edu_skill_info()
+	{
+
+		if ($this->input->post('type') == 'edu_skill_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_education_skill');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_edu_skill($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_education_skill_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function payment_method_info()
+	{
+
+		if ($this->input->post('type') == 'payment_method_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('payment_method') === '') {
+				$Return['error'] = $this->lang->line('xin_error_payment_method');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'method_name' => $this->input->post('payment_method'),
+				'payment_percentage' => $this->input->post('payment_percentage'),
+				'account_number' => $this->input->post('account_number'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_payment_method($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_payment_method_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function award_type_info()
+	{
+
+		if ($this->input->post('type') == 'award_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('award_type') === '') {
+				$Return['error'] = $this->lang->line('xin_award_error_award_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'award_type' => $this->input->post('award_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_award_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_award_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function leave_type_info()
+	{
+
+		if ($this->input->post('type') == 'leave_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('leave_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_leave_type_field');
+			} /*else if($this->input->post('days_per_year')==='') {
+        	$Return['error'] = $this->lang->line('xin_error_days_per_year');
+		}*/
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type_name' => $this->input->post('leave_type')
+			);
+			if ($this->input->post('leave_is_paid')) {
+				$data['is_paid'] = $this->input->post('leave_is_paid');
+			}
+
+			$result = $this->Xin_model->add_leave_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_leave_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function warning_type_info()
+	{
+
+		if ($this->input->post('type') == 'warning_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('warning_type') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_warning_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type' => $this->input->post('warning_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_warning_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_warning_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function termination_type_info()
+	{
+
+		if ($this->input->post('type') == 'termination_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('termination_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_termination_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type' => $this->input->post('termination_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_termination_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_termination_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function expense_type_info()
+	{
+
+		if ($this->input->post('type') == 'expense_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('company') === '') {
+				$Return['error'] = $this->lang->line('error_company_field');
+			} else if ($this->input->post('expense_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_expense_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('expense_type'),
+				'company_id' => $this->input->post('company'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_expense_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_expense_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function job_type_info()
+	{
+
+		if ($this->input->post('type') == 'job_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('job_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_jobpost_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+			$jurl = random_string('alnum', 40);
+			$data = array(
+				'type' => $this->input->post('job_type'),
+				'type_url' => $jurl,
+				'company_id' => 1,
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_job_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_job_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and add info in database
+	public function job_category_info()
+	{
+
+		if ($this->input->post('type') == 'job_category_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('job_category') === '') {
+				$Return['error'] = $this->lang->line('xin_error_job_category');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+			$jurl = random_string('alnum', 40);
+			$data = array(
+				'category_name' => $this->input->post('job_category'),
+				'category_url' => $jurl,
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_job_category($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_job_category_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function exit_type_info()
+	{
+
+		if ($this->input->post('type') == 'exit_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('exit_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_exit_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type' => $this->input->post('exit_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_exit_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_error_education_level');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function safety_type_info()
+	{
+		if ($this->input->post('type') == 'safety_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('safety_type') === '') {
+				$Return['error'] = 'Safety name is required';
+			} else if ($this->input->post('safety_description') === '') {
+				$Return['error'] = 'Safety description is required';
+			} else if ($_FILES['safety_image']['size'] == 0) {
+				$Return['error'] = 'Safety image is required.';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			if (is_uploaded_file($_FILES['safety_image']['tmp_name'])) {
+				$upload_path = FCPATH . 'uploads/safety_img/';
+
+				if (!is_dir($upload_path)) {
+					mkdir($upload_path, 0777, true);
+				}
+
+				//checking image type
+				$allowed =  array('png', 'jpg', 'jpeg', 'gif');
+				$filename = $_FILES['safety_image']['name'];
+				$ext = pathinfo($filename, PATHINFO_EXTENSION);
+
+				if (in_array($ext, $allowed)) {
+					$tmp_name = $_FILES["safety_image"]["tmp_name"];
+					$profile = "uploads/safety_img/";
+					$set_img = base_url() . "uploads/safety_img/";
+					// basename() may prevent filesystem traversal attacks;
+					// further validation/sanitation of the filename may be appropriate
+					$name = basename($_FILES["safety_image"]["name"]);
+					$newfilename = 'safety_' . round(microtime(true)) . '.' . $ext;
+					move_uploaded_file($tmp_name, $profile . $newfilename);
+					$fname = $newfilename;
+				} else {
+					$Return['error'] = "Invalid file type.";
+				}
+			} else {
+				$fname = null;
+			}
+			$data = array(
+				'name' => $this->input->post('safety_type'),
+				'description' => $this->input->post('safety_description'),
+				'image_path' => $fname,
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+
+			$result = $this->Xin_model->add_safety_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_error_education_level');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function petty_category_info()
+	{
+		if ($this->input->post('type') == 'petty_category_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('petty_category') === '') {
+				$Return['error'] = 'Petty Category is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('petty_category'),
+			);
+
+			$result = $this->Xin_model->add_petty_category($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'Petty Category added successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function sub_activity_category_info()
+	{
+		if ($this->input->post('type') == 'sub_activity_category_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server-side PHP input validation */
+			if ($this->input->post('activity_category_id') === '') {
+				$Return['error'] = 'Activity Category is required';
+			}
+
+			if ($this->input->post('sub_activity_name') === '') {
+				$Return['error'] = 'Sub-Activity Name is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			// If valid, prepare data for insertion
+			$data = array(
+				'activity_id' => $this->input->post('activity_category_id'),
+				'name' => $this->input->post('sub_activity_name')
+			);
+
+			// Call the model function to add data
+			$result = $this->Xin_model->add_sub_activity_category($data);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Sub-Activity Category added successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function activity_category_info()
+	{
+		if ($this->input->post('type') == 'activity_category_info') {
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash(); // CSRF Hash
+
+			// Check if 'activity_category' is empty
+			if ($this->input->post('activity_category') === '') {
+				$Return['error'] = 'Activity Category is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+				return;
+			}
+
+			// Prepare the data to be inserted
+			$data = array(
+				'name' => $this->input->post('activity_category')  // Get 'activity_category' from form
+			);
+
+			// Call the model method to insert the data
+			$result = $this->Xin_model->add_activity_category($data);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Activity Category added successfully';
+			} else {
+				$Return['error'] = 'Error while adding Activity Category'; // Error message
+			}
+
+			// Output the response
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function petty_site_info()
+	{
+		if ($this->input->post('type') == 'petty_site_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('site') === '') {
+				$Return['error'] = 'Petty Site is required';
+			} elseif ($this->input->post('location_id') === '') {
+				$Return['error'] = 'Location is required';
+			}
+
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name'        => $this->input->post('site'),
+				'location_id' => $this->input->post('location_id'),
+			);
+
+
+			$result = $this->Xin_model->add_petty_site($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'Petty Site added successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function petty_account_info()
+	{
+		if ($this->input->post('type') == 'petty_account_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('petty_account') === '') {
+				$Return['error'] = 'Petty Account is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('petty_account'),
+			);
+
+			$result = $this->Xin_model->add_petty_account($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'Petty Account added successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function travel_arr_type_info()
+	{
+
+		if ($this->input->post('type') == 'travel_arr_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('travel_arr_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_travel_arrangment_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type' => $this->input->post('travel_arr_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_travel_arr_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_travel_arrangment_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function company_type_info()
+	{
+
+		if ($this->input->post('type') == 'company_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('company_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_ctype_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('company_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_company_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_company_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function packing_type_info()
+	{
+
+		if ($this->input->post('type') == 'packing_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('packing_type') === '') {
+				$Return['error'] = $this->lang->line('xin_error_packing_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('packing_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_packing_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_packing_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function gst_info()
+	{
+		if ($this->input->post('type') == 'gst_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('gst') === '') {
+				$Return['error'] = $this->lang->line('xin_error_gst');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'gst' => $this->input->post('gst'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_gst($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_gst_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function payment_term_info()
+	{
+		if ($this->input->post('type') == 'payment_term_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('payment_term') === '') {
+				$Return['error'] = $this->lang->line('xin_error_payment_term');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'payment_term' => $this->input->post('payment_term'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_payment_term($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_payment_term_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function shipping_term_info()
+	{
+		if ($this->input->post('type') == 'shipping_term_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('shipping_term') === '') {
+				$Return['error'] = "Shipping Term Field Required";
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'shipping_term' => $this->input->post('shipping_term'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->db->insert('xin_shipping_term', $data);
+			// $this->Xin_model->add_shipping_term($data);
+			if ($result == TRUE) {
+				$Return['result'] = "Shipping Term Added Successfull";
+			} else {
+				$Return['error'] = "Something Went Wrong";
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+
+	public function unit_info()
+	{
+
+		if ($this->input->post('type') == 'unit_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('unit') === '') {
+				$Return['error'] = $this->lang->line('xin_error_unit');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'unit' => $this->input->post('unit'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_unit($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_unit_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and add info in database
+	public function ethnicity_type_info()
+	{
+
+		if ($this->input->post('type') == 'ethnicity_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('ethnicity_type') === '') {
+				$Return['error'] = $this->lang->line('xin_ethnicity_type_error_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type' => $this->input->post('ethnicity_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_ethnicity_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_ethnicity_type_success_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and add info in database
+	public function security_level_info()
+	{
+
+		if ($this->input->post('type') == 'security_level_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('security_level') === '') {
+				$Return['error'] = $this->lang->line('xin_error_security_level_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('security_level'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_security_level($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_security_level_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function term_level_info()
+	{
+
+		if ($this->input->post('type') == 'term_condition_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('term_condition_title') === '') {
+				$Return['error'] = $this->lang->line('xin_error_term');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'term_title' => $this->input->post('term_condition_title'),
+				'term_description' => $this->input->post('term_condition_description'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_term_condition($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_term_condition_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and add info in database
+	public function income_type_info()
+	{
+
+		if ($this->input->post('type') == 'income_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('income_type') === '') {
+				$Return['error'] = $this->lang->line('xin_income_type_error_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('income_type'),
+				'created_at' => date('d-m-Y h:i:s')
+			);
+
+			$result = $this->Xin_model->add_income_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_income_type_success_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and add info in database
+	public function currency_type_info()
+	{
+
+		if ($this->input->post('type') == 'currency_type_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_name_field');
+			} else if ($this->input->post('code') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_code_field');
+			} else if ($this->input->post('symbol') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_symbol_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name'),
+				'code' => $this->input->post('code'),
+				'symbol' => $this->input->post('symbol')
+			);
+
+			$result = $this->Xin_model->add_currency_type($data);
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_currency_type_added');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	/*  DELETE CONSTANTS */
+	// delete constant record > table
+	public function delete_contract_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_contract_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_contract_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_document_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_document_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_document_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_payment_method()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_payment_method_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_payment_method_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_education_level()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_education_level_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_education_level_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_qualification_language()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_qualification_language_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_qualification_lang_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_qualification_skill()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_qualification_skill_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_qualification_skill_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_award_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_award_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_award_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_leave_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_leave_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_leave_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_warning_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_warning_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_warning_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_termination_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_termination_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_termination_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_expense_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_expense_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_expense_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_job_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_job_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_job_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_job_category()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_job_category_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_job_category_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_exit_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_exit_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_exit_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_safety_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_safety_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = 'safety type deleted.';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_petty_category()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_petty_category_record($id);
+			if (isset($id)) {
+				$Return['result'] = 'petty cash category deleted. ';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_petty_site()
+	{
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_petty_site_record($id);
+			if (isset($id)) {
+				$Return['result'] = 'Petty Site Category Deleted. ';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_petty_account()
+	{
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_petty_account_record($id);
+			if (isset($id)) {
+				$Return['result'] = 'Petty Cash Account Deleted. ';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_sub_activity_category()
+	{
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+
+			// Get the record ID from the POST data
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();  // CSRF Hash for security
+
+			// Call the model method to delete the record
+			$result = $this->Xin_model->delete_sub_activity_category_record($id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Sub-Activity Category Deleted Successfully.';
+			} else {
+				$Return['error'] = 'Error while deleting Sub-Activity Category';
+			}
+
+			// Return the result in JSON format
+			$this->output($Return);
+		}
+	}
+	public function delete_activity_category()
+	{
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+
+			// Get the Activity Category ID from the POST data
+			$id = $this->uri->segment(4);
+			// dd($id);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();  // CSRF Hash
+
+			// Call the model method to delete the record
+			$result = $this->Xin_model->delete_activity_category_record($id);
+			// dd($result);
+			if ($result == TRUE) {
+				$Return['result'] = 'Activity Category Deleted Successfully.';
+			} else {
+				$Return['error'] = 'Error while deleting Activity Category';
+			}
+
+			// Return response in JSON format
+			$this->output($Return);
+		}
+	}
+	// delete constant record > table
+	public function delete_travel_arr_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_travel_arr_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_travel_arrtype_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_ethnicity_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_ethnicity_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_ethnicity_type_success_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_income_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_income_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_income_type_success_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_currency_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_currency_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_success_currency_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	// delete constant record > table
+	public function delete_company_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_company_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_company_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	public function delete_packing_type()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_packing_type_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_packing_type_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	public function delete_gst()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_gst_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_gst_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_payment_term()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_payment_term_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_payment_term_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	public function delete_unit()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_unit_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_unit_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_term_condition_level()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_term_condition($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_term_condition_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+
+	public function delete_project_type_level()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->db->delete('xin_project_type', ['project_type_id' => $id]);
+
+			if (isset($id)) {
+				$Return['result'] = "Project Type Deleted Successfull";
+			} else {
+				$Return['error'] = "Something Went Wrong";
+			}
+			$this->output($Return);
+		}
+	}
+
+
+	public function delete_delivery_time()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->db->delete('delivery_weeks', ['id' => $id]);
+
+			if (isset($id)) {
+				$Return['result'] = "Delivery Week Deleted Successfull";
+			} else {
+				$Return['error'] = "Something Went Wrong";
+			}
+			$this->output($Return);
+		}
+	}
+
+
+	// delete constant record > table
+	public function delete_security_level()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_security_level_record($id);
+			if (isset($id)) {
+				$Return['result'] = $this->lang->line('xin_security_level_deleted');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	// read and view all constants data > modal form
+	public function constants_read()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$data['all_locations'] = $this->Location_model->get_locationsSite();
+		$session = $this->session->userdata('username');
+		// print_r($data);
+		// die();
+		if (!empty($session)) {
+			$this->load->view('admin/settings/dialog_constants', $data);
+		} else {
+			redirect('admin/');
+		}
+	}
+
+	/*  UPDATE RECORD > CONSTANTS*/
+
+	// Validate and update info in database
+	public function update_document_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_d_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'document_type' => $this->input->post('name'),
+				'company_id' => $this->input->post('company')
+			);
+
+			$result = $this->Xin_model->update_document_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_document_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_ethnicity_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('ethnicity_type') === '') {
+				$Return['error'] = $this->lang->line('xin_ethnicity_type_error_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type' => $this->input->post('ethnicity_type'),
+			);
+
+			$result = $this->Xin_model->update_ethnicity_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_ethnicity_type_success_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_income_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('income_type') === '') {
+				$Return['error'] = $this->lang->line('xin_income_type_error_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('income_type'),
+			);
+
+			$result = $this->Xin_model->update_income_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_income_type_success_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_idtype()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('ed_idtype') === '') {
+				$Return['error'] = 'Id field is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'id_name' => $this->input->post('ed_idtype'),
+			);
+
+			$result = $this->Xin_model->update_idtype_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Id Type Update Successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_contract_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_contract_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_contract_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_contract_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_payment_method()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_payment_method');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'method_name' => $this->input->post('name'),
+				'payment_percentage' => $this->input->post('payment_percentage'),
+				'account_number' => $this->input->post('account_number')
+			);
+
+			$result = $this->Xin_model->update_payment_method_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_payment_method_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_education_level()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_education_level');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_education_level_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_education_level_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_qualification_language()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_education_language');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_qualification_language_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_error_education_level');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_qualification_skill()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_education_skill');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_qualification_skill_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_qualification_skill_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_award_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_award_error_award_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'award_type' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_award_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_award_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_leave_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_leave_type_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'type_name' => $this->input->post('name')
+			);
+			if ($this->input->post('leave_is_paid')) {
+				$data['is_paid'] = 1;
+			} else {
+				$data['is_paid'] = 0;
+			}
+
+			$result = $this->Xin_model->update_leave_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_leave_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_warning_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_employee_error_warning_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'type' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_warning_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_warning_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_termination_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_termination_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'type' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_termination_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_termination_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_expense_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('company') === '') {
+				$Return['error'] = $this->lang->line('error_company_field');
+			} else if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_expense_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'company_id' => $this->input->post('company'),
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_expense_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_expense_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_job_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_jobpost_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'type' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_job_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_job_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_job_category()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('job_category') === '') {
+				$Return['error'] = $this->lang->line('xin_error_job_category');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'category_name' => $this->input->post('job_category')
+			);
+
+			$result = $this->Xin_model->update_job_category_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_job_category_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_exit_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_exit_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'type' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_exit_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_exit_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_petty_category()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = 'Petty Cash Category field is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_petty_category_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Petty Cash Category updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_activity_category()
+	{
+		// Check if the form type is 'edit_record' (edit mode)
+		if ($this->input->post('type') == 'edit_record') {
+
+			// Get the ID from the URI segment
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			// Server-side PHP input validation
+			if ($this->input->post('name') === '') {
+				$Return['error'] = 'Activity Category field is required';
+			}
+
+			// If there's an error, return the error message
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			// Prepare the data to be updated
+			$data = array(
+				'name' => $this->input->post('name')  // Activity Category name
+			);
+
+			// Call the model method to update the record
+			$result = $this->Xin_model->update_activity_category_record($data, $id);
+
+			// Check the result of the update and return the appropriate message
+			if ($result == TRUE) {
+				$Return['result'] = 'Activity Category updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+
+			// Return the response in JSON format
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_sub_activity_category()
+	{
+		// Check if the form type is 'edit_record' (edit mode)
+		if ($this->input->post('type') == 'edit_record') {
+
+			// Get the ID from the URI segment
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error for the message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			// Server-side PHP input validation
+			if ($this->input->post('name') === '') {
+				$Return['error'] = 'Sub-Activity Category name is required';
+			}
+
+			if ($this->input->post('activity_id') === '') {
+				$Return['error'] = 'Activity Category is required';
+			}
+
+			// If there's an error, return the error message
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			// Prepare the data to be updated
+			$data = array(
+				'name' => $this->input->post('name'),  // Sub-Activity Category name
+				'activity_id' => $this->input->post('activity_id')  // Associated Activity Category ID
+			);
+
+			// Call the model method to update the record
+			$result = $this->Xin_model->update_sub_activity_category_record($data, $id);
+
+			// Check the result of the update and return the appropriate message
+			if ($result == TRUE) {
+				$Return['result'] = 'Sub-Activity Category updated successfully';
+			} else {
+				$Return['error'] = 'Error while updating Sub-Activity Category';
+			}
+
+			// Return the response in JSON format
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_petty_account()
+	{
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = 'Petty Cash Account field is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_petty_account_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Petty Cash Account updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_petty_site()
+	{
+		// dd($this->input->post());
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = 'Petty Cash Site field is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name'),
+				'location_id' => $this->input->post('location_id')
+			);
+
+			$result = $this->Xin_model->update_petty_site_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Petty Cash Site updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_safety_type()
+	{
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Return Array */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Validation */
+			if ($this->input->post('safety_type') === '') {
+				$Return['error'] = 'Safety name is required';
+			} else if ($this->input->post('safety_description') === '') {
+				$Return['error'] = 'Safety description is required';
+			}
+
+			if ($Return['error'] != '') {
+				return $this->output($Return);
+			}
+
+			// -----------------------------------------------------
+			// GET OLD RECORD (FOR EXISTING IMAGE)
+			// -----------------------------------------------------
+			$old = $this->Xin_model->read_safety_type($id);
+			$old_image = $old[0]->image_path;
+
+			$fname = $old_image; // default: keep old image
+
+			// -----------------------------------------------------
+			// CHECK IF NEW IMAGE UPLOADED
+			// -----------------------------------------------------
+			if (!empty($_FILES['safety_image']['name'])) {
+
+				$upload_path = FCPATH . 'uploads/safety_img/';
+
+				// create folder if missing
+				if (!is_dir($upload_path)) {
+					mkdir($upload_path, 0777, true);
+				}
+
+				$allowed = array('png', 'jpg', 'jpeg', 'gif');
+				$filename = $_FILES['safety_image']['name'];
+				$ext = pathinfo($filename, PATHINFO_EXTENSION);
+
+				if (in_array($ext, $allowed)) {
+
+					$newfilename = "safety_" . time() . "." . $ext;
+
+					if (move_uploaded_file($_FILES['safety_image']['tmp_name'], $upload_path . $newfilename)) {
+
+						// DELETE OLD IMAGE IF EXISTS
+						if ($old_image != '' && file_exists($upload_path . $old_image)) {
+							@unlink($upload_path . $old_image);
+						}
+
+						$fname = $newfilename;
+					} else {
+						$Return['error'] = "Failed to upload new image.";
+						return $this->output($Return);
+					}
+				} else {
+					$Return['error'] = "Invalid image file type.";
+					return $this->output($Return);
+				}
+			}
+
+			// -----------------------------------------------------
+			// PREPARE UPDATED DATA
+			// -----------------------------------------------------
+			$data = array(
+				'name'        => $this->input->post('safety_type'),
+				'description' => $this->input->post('safety_description'),
+				'image_path'  => $fname
+			);
+
+			// -----------------------------------------------------
+			// UPDATE DB
+			// -----------------------------------------------------
+			$result = $this->Xin_model->update_safety_type_record($data, $id);
+
+			if ($result === TRUE) {
+				$Return['result'] = 'Safety Type Updated Successfully';
+			} else {
+				$Return['error'] = 'Database Error';
+			}
+
+			return $this->output($Return);
+		}
+	}
+
+
+	// Validate and update info in database
+	public function update_travel_arr_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_travel_arrangment_type');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'type' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_travel_arr_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_travel_arrtype_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	// Validate and update info in database
+	public function update_company_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_ctype_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_company_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_company_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_packing_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->langline('xin_error_ctyp->e_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('name')
+			);
+
+			$result = $this->Xin_model->update_packing_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_packing_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_gst()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('gst') === '') {
+				$Return['error'] = $this->lang->line('xin_error_gst');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'gst' => $this->input->post('gst')
+			);
+
+			$result = $this->Xin_model->update_gst_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_gst_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_payment_term()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('gst') === '') {
+				$Return['error'] = $this->lang->line('xin_error_payment_term');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'payment_term' => $this->input->post('payment_term')
+			);
+
+			$result = $this->Xin_model->update_payment_term_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_payment_term_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_shipping_term()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('shipping_term') === '') {
+				$Return['error'] = "Shipping Term Field Required";
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'shipping_term' => $this->input->post('shipping_term')
+			);
+
+			$result = $this->db->update('xin_shipping_term', $data, ['shipping_term_id ' => $id]);
+			// $this->Xin_model->update_shipping_term_record($data,$id);		
+
+			if ($result == TRUE) {
+				$Return['result'] = "Shipping Term Updated";
+			} else {
+				$Return['error'] = "Update Failed";
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_unit()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('gst') === '') {
+				$Return['error'] = $this->lang->line('xin_error_unit');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'unit' => $this->input->post('unit')
+			);
+
+			$result = $this->Xin_model->update_unit_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_unit_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and update info in database
+	public function update_currency_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('name') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_name_field');
+			} else if ($this->input->post('code') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_code_field');
+			} else if ($this->input->post('symbol') === '') {
+				$Return['error'] = $this->lang->line('xin_error_currency_symbol_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+
+				'name' => $this->input->post('name'),
+				'code' => $this->input->post('code'),
+				'symbol' => $this->input->post('symbol')
+			);
+
+			$result = $this->Xin_model->update_currency_type_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_currency_type_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and update info in database
+	public function update_payment_gateway()
+	{
+
+		if ($this->input->post('type') == 'payment_gateway') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$id = 1;
+
+			$data = array(
+				'paypal_email' => $this->input->post('paypal_email'),
+				'paypal_sandbox' => $this->input->post('paypal_sandbox'),
+				'paypal_active' => $this->input->post('paypal_active'),
+				'stripe_secret_key' => $this->input->post('stripe_secret_key'),
+				'stripe_publishable_key' => $this->input->post('stripe_publishable_key'),
+				'stripe_active' => $this->input->post('stripe_active'),
+				'online_payment_account' => $this->input->post('bank_cash_id'),
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_acc_payment_gateway_info_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// Validate and update info in database
+	public function update_security_level()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('security_level') === '') {
+				$Return['error'] = $this->lang->line('xin_error_security_level_field');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('security_level')
+			);
+
+			$result = $this->Xin_model->update_security_level_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_security_level_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_term_condition()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('term_title') === '') {
+				$Return['error'] = $this->lang->line('xin_error_term');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'term_title' => $this->input->post('term_title'),
+				'term_description' => $this->input->post('term_description'),
+
+			);
+
+			$result = $this->Xin_model->update_term_condition($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_term_condition_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_project_type()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('project_type') === '') {
+				$Return['error'] = "Project type Required";
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'project_type' => $this->input->post('project_type'),
+
+			);
+
+			$result = $this->db->update('xin_project_type', $data, ['project_type_id' => $id]);
+
+
+			if ($result == TRUE) {
+				$Return['result'] = "Project type Updated";
+			} else {
+				$Return['error'] = "Project Type Update Failed";
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+
+
+
+
+	// Validate and update info in database
+	public function performance_info()
+	{
+
+		if ($this->input->post('type') == 'performance_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			if ($this->input->post('technical_competencies') === '') {
+				$Return['error'] = $this->lang->line('xin_performance_technical_error_field');
+			} else if ($this->input->post('organizational_competencies') === '') {
+				$Return['error'] = $this->lang->line('xin_performance_org_error_field');
+			}
+
+			if ($Return['error'] != '') {
+				$hrm_f->output($Return);
+			}
+			$technical_competencies = str_replace(array('php', '', 'js', '', 'html', ''), '', $this->input->post('technical_competencies'));
+			$organizational_competencies = str_replace(array('php', '', 'js', '', 'html', ''), '', $this->input->post('organizational_competencies'));
+			$id = 1;
+
+			$data = array(
+				'technical_competencies' => $technical_competencies,
+				'organizational_competencies' => $organizational_competencies
+			);
+
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = $this->lang->line('xin_success_performance_config_updated');
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+
+	public function invoice_template()
+	{
+		if ($this->input->post('type') == 'invoice_template') {
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			if ($this->input->post('gst_reg') === '') {
+				$Return['error'] = "GST REG NO Field Required";
+			} elseif ($this->input->post('reg_no') === '') {
+				$Return['error'] = "Reg NO Field Required";
+			}
+
+			$id = 1;
+			if (is_uploaded_file($_FILES['inv_logo']['tmp_name'])) {
+				//checking image type
+				$allowed =  array('png', 'jpg', 'jpeg', 'gif');
+				$filename = $_FILES['inv_logo']['name'];
+				$ext = pathinfo($filename, PATHINFO_EXTENSION);
+
+				if (in_array($ext, $allowed)) {
+					$tmp_name = $_FILES["inv_logo"]["tmp_name"];
+					$profile = "uploads/logo/";
+					$set_img = base_url() . "uploads/logo/";
+					// basename() may prevent filesystem traversal attacks;
+					// further validation/sanitation of the filename may be appropriate
+					$name = basename($_FILES["inv_logo"]["name"]);
+					$newfilename = 'invoice_' . round(microtime(true)) . '.' . $ext;
+					move_uploaded_file($tmp_name, $profile . $newfilename);
+					$fname = $newfilename;
+				} else {
+					$Return['error'] = "Invalid file type.";
+				}
+			} else {
+				$fname = '';
+			}
+
+			$data = array(
+				'invoice_gst_no' => $this->input->post('gst_reg'),
+				'invoice_reg_no' => $this->input->post('reg_no'),
+				'invoice_logo' => $fname,
+			);
+			$result = $this->Xin_model->update_setting_info_record($data, $id);
+			if ($result == TRUE) {
+				// $Return['img'] = $set_img.$fname;
+				$Return['result'] = "Data Updated Successfull";
+			} else {
+				$Return['error'] = "Data Upate Failed";
+			}
+			$this->output($Return);
+			exit;
+
+
+			$this->output
+				->set_content_type('application/json')
+				->set_output(json_encode($Return));
+			exit;
+		}
+	}
+
+
+	public function quotation_settings()
+	{
+		if ($this->input->post('type') == 'quote_settings') {
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			$id = 1;
+
+			// Function to handle file upload
+			function handleUpload($inputName, $targetDirectory)
+			{
+				if (!isset($_FILES[$inputName]) || $_FILES[$inputName]['error'] == UPLOAD_ERR_NO_FILE) {
+					return ''; // Return empty string if file is not uploaded
+				}
+
+				$allowed = array('png', 'jpg', 'jpeg', 'gif');
+				$filename = $_FILES[$inputName]['name'];
+				$ext = pathinfo($filename, PATHINFO_EXTENSION);
+
+				if (!in_array($ext, $allowed)) {
+					return 'Invalid file format.';
+				}
+
+				$newfilename = 'invoice_' . round(microtime(true)) . '.' . $ext;
+				$targetPath = $targetDirectory . $newfilename;
+
+				if (!move_uploaded_file($_FILES[$inputName]["tmp_name"], $targetPath)) {
+					$error = error_get_last();
+					return 'Error: ' . $error['message'];
+				}
+
+
+				return $newfilename;
+			}
+
+			// Handle uploads for logo1, logo2, logo3, and logo4
+			$fname = handleUpload('logo1', 'uploads/quo/');
+			$fname2 = handleUpload('logo2', 'uploads/quo/');
+			$fname3 = handleUpload('logo3', 'uploads/quo/');
+			$fname4 = handleUpload('logo4', 'uploads/quo/');
+
+			// Get old filenames if images are not uploaded
+			$old_fname1 = $this->input->post('old_logo1');
+			$old_fname2 = $this->input->post('old_logo2');
+			$old_fname3 = $this->input->post('old_logo3');
+			$old_fname4 = $this->input->post('old_logo4');
+
+			// Use old filename if image is not uploaded
+			if (empty($fname)) {
+				$fname = $old_fname1;
+			}
+			if (empty($fname2)) {
+				$fname2 = $old_fname2;
+			}
+			if (empty($fname3)) {
+				$fname3 = $old_fname3;
+			}
+			if (empty($fname4)) {
+				$fname4 = $old_fname4;
+			}
+
+			// Update database record
+			$data = array(
+				'logo1' => $fname,
+				'logo2' => $fname2,
+				'logo3' => $fname3,
+				'logo4' => $fname4
+			);
+			// print_r($data);print_r($_POST);exit;
+
+			$result = $this->db->update('xin_quo', $data, array('id' => $id));
+
+			if ($result) {
+				$Return['result'] = "Data Updated Successfully";
+			} else {
+				$Return['error'] = "Data Update Failed";
+			}
+
+
+			$this->output
+				->set_content_type('application/json')
+				->set_output(json_encode($Return));
+			exit;
+		}
+	}
+
+	public function ptax_info()
+	{
+		if ($this->input->post('type') == 'ptax_info') {
+
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+
+			if ($range_start === '') {
+				$Return['error'] = 'The Range Start field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range End field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range End value must be greater than the Range Start value.';
+			}
+
+			if ($this->input->post('ptax') === '') {
+				$Return['error'] = 'PT is Required Field';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $this->input->post('ptax')
+			);
+
+			$result = $this->Xin_model->add_ptax($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'Profession Tax Added';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function tds_info()
+	{
+		if ($this->input->post('type') == 'tds_info') {
+
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+
+			if ($range_start === '') {
+				$Return['error'] = 'The Range Start field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range End field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range End value must be greater than the Range Start value.';
+			}
+
+			if ($this->input->post('tds') === '') {
+				$Return['error'] = 'TDS is Required Field';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $this->input->post('tds')
+			);
+
+			$result = $this->Xin_model->add_tds($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'TDS Added';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function pf_info()
+	{
+		if ($this->input->post('type') == 'pf_info') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Get Post Data */
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+			$pf_value = $this->input->post('pf');
+			$employer_contribution = $this->input->post('employer_contribution');
+			$employee_contribution = $this->input->post('employee_contribution');
+			$deduct_full = True;// $this->input->post('pf_deduct_full'); // Checkbox value
+
+			/* Server side PHP input validation */
+			if ($pf_value === '') {
+				$Return['error'] = 'The PF   field is required.';
+			} else if ($range_start === '') {
+				$Return['error'] = 'The Range (From) field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range (To) field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range (To) value must be greater than the Range (From) value.';
+			} else if (empty($deduct_full) && False) {
+				if ($employer_contribution === '') {
+					$Return['error'] = 'The Employer Contribution field is required when not deducting the full amount.';
+				} else if ($employee_contribution === '') {
+					$Return['error'] = 'The Employee Contribution field is required when not deducting the full amount.';
+				} else if (((float)$employer_contribution + (float)$employee_contribution) != $pf_value) {
+					$Return['error'] = 'The sum of Employer and Employee contributions must equal the PF (%) value.';
+				}
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $pf_value,
+				'employer_contribution' => $deduct_full ? 0 : $employer_contribution,
+				'employee_contribution' => $deduct_full ? $pf_value : $employee_contribution,
+			);
+
+			$result = $this->Xin_model->add_pf($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'PF Added';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function esi_info()
+	{
+		if ($this->input->post('type') == 'esi_info') {
+
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+			$esi_value = $this->input->post('esi');
+			$employer_contribution = $this->input->post('employer_contribution');
+			$employee_contribution = $this->input->post('employee_contribution');
+			$deduct_full = $this->input->post('esi_deduct_full'); // Checkbox value
+
+			if ($esi_value === '') {
+				$Return['error'] = 'The ESI (%) field is required.';
+			} else if ($range_start === '') {
+				$Return['error'] = 'The Range (From) field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range (To) field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range (To) value must be greater than the Range (From) value.';
+			} else if (empty($deduct_full)) {
+				if ($employer_contribution === '') {
+					$Return['error'] = 'The Employer Contribution field is required when not deducting the full amount.';
+				} else if ($employee_contribution === '') {
+					$Return['error'] = 'The Employee Contribution field is required when not deducting the full amount.';
+				} else if ((float)$employer_contribution + (float)$employee_contribution != (float)$esi_value) {
+					$Return['error'] = 'The sum of Employer and Employee Contributions must equal the ESI value.';
+				}
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $esi_value,
+				'employer_contribution' => $deduct_full ? 0 : $employer_contribution,
+				'employee_contribution' => $deduct_full ? $esi_value : $employee_contribution,
+			);
+
+			$result = $this->Xin_model->add_esi($data);
+			if ($result == TRUE) {
+				$Return['result'] = 'ESI Added';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function ptax_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_ptax();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+			$range = $r->range_from . ' - ' . $r->range_to;
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id . '" data-field_type="ptax"><span class="fa fa-pencil"></span></button></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id . '" data-token_type="ptax"><span class="fa fa-trash"></span></button></span>',
+				$r->value,
+				$range
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function tds_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_tds();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+			$range = $r->range_from . ' - ' . $r->range_to;
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id . '" data-field_type="tds"><span class="fa fa-pencil"></span></button></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id . '" data-token_type="tds"><span class="fa fa-trash"></span></button></span>',
+				$r->value . '%',
+				$range
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function pf_list()
+	{
+
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_pf();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+			$range = $r->range_from . ' - ' . $r->range_to;
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '">
+					<button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id . '" data-field_type="pf">
+						<span class="fa fa-pencil"></span>
+					</button>
+				</span></button></span>
+				<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '">
+					<button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id . '" data-token_type="pf">
+						<span class="fa fa-trash"></span>
+					</button>
+				</span>',
+				$r->value,
+				$range,
+				// $r->employer_contribution,
+				// $r->employee_contribution
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function esi_list()
+	{
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->Xin_model->get_esi();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+			$range = $r->range_from . ' - ' . $r->range_to;
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id . '" data-field_type="esi"><span class="fa fa-pencil"></span></button></span></button></span><span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id . '" data-token_type="esi"><span class="fa fa-trash"></span></button></span>',
+				$r->value,
+				$range,
+				$r->employer_contribution,
+				$r->employee_contribution
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+
+	public function delete_ptax()
+	{
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_ptax_record($id);
+			if (isset($id)) {
+				$Return['result'] = "Profession Tax Delete Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_esi()
+	{
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_esi_record($id);
+			if (isset($id)) {
+				$Return['result'] = "ESI Delete Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_tds()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_tds_record($id);
+			if (isset($id)) {
+				$Return['result'] = "TDS Delete Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function delete_pf()
+	{
+
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_pf_record($id);
+			if (isset($id)) {
+				$Return['result'] = "PF Delete Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function update_ptax()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+
+			if ($range_start === '') {
+				$Return['error'] = 'The Range Start field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range End field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range End value must be greater than the Range Start value.';
+			}
+
+			/* Server side PHP input validation */
+			if ($this->input->post('ptax') === '') {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $this->input->post('ptax')
+			);
+
+			$result = $this->Xin_model->update_ptax_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = "Profession Tax Update Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_tds()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+
+			if ($range_start === '') {
+				$Return['error'] = 'The Range Start field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range End field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range End value must be greater than the Range Start value.';
+			}
+			/* Server side PHP input validation */
+			if ($this->input->post('tds') === '') {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $this->input->post('tds')
+			);
+
+			$result = $this->Xin_model->update_tds_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = "TDS update Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function update_pf()
+	{
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			// Get all post data
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+			$pf_value = $this->input->post('pf');
+			$employer_contribution = $this->input->post('employer_contribution');
+			$employee_contribution = $this->input->post('employee_contribution');
+			$deduct_full = True; //$this->input->post('pf_deduct_full'); // Checkbox value
+
+			/* Server side PHP input validation */
+			if ($pf_value === '') {
+				$Return['error'] = 'The PF field is required.';
+			} else if ($range_start === '') {
+				$Return['error'] = 'The Range (From) field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range (To) field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range (To) value must be greater than the Range (From) value.';
+			} else if (empty($deduct_full) && False) { // Conditional validation runs only if checkbox is NOT checked
+				if ($employer_contribution === '') {
+					$Return['error'] = 'The Employer Contribution field is required when not deducting the full amount.';
+				} else if ($employee_contribution === '') {
+					$Return['error'] = 'The Employee Contribution field is required when not deducting the full amount.';
+				} else if ((float)$employer_contribution + (float)$employee_contribution != (float)$pf_value) {
+					$Return['error'] = 'The sum of Employer and Employee Contributions must equal the PF value.';
+				}
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			// Prepare data array with checkbox logic
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $pf_value,
+				'employer_contribution' => $deduct_full ? 0 : $employer_contribution,
+				'employee_contribution' => $deduct_full ? $pf_value : $employee_contribution,
+			);
+
+			$result = $this->Xin_model->update_pf_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = "PF updated successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function update_esi()
+	{
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			// Get all post data
+			$range_start = $this->input->post('range_from');
+			$range_end = $this->input->post('range_to');
+			$esi_value = $this->input->post('esi');
+			$employer_contribution = $this->input->post('employer_contribution');
+			$employee_contribution = $this->input->post('employee_contribution');
+			$deduct_full = $this->input->post('esi_deduct_full'); // Checkbox value
+
+			/* Server side PHP input validation */
+			if ($esi_value === '') {
+				$Return['error'] = 'The ESI (%) field is required.';
+			} else if ($range_start === '') {
+				$Return['error'] = 'The Range (From) field is required.';
+			} else if ($range_end === '') {
+				$Return['error'] = 'The Range (To) field is required.';
+			} else if ((int)$range_end <= (int)$range_start) {
+				$Return['error'] = 'The Range (To) value must be greater than the Range (From) value.';
+			} else if (empty($deduct_full)) { // Conditional validation runs only if checkbox is NOT checked
+				if ($employer_contribution === '') {
+					$Return['error'] = 'The Employer Contribution field is required when not deducting the full amount.';
+				} else if ($employee_contribution === '') {
+					$Return['error'] = 'The Employee Contribution field is required when not deducting the full amount.';
+				} else if ((float)$employer_contribution + (float)$employee_contribution != (float)$esi_value) {
+					$Return['error'] = 'The sum of Employer and Employee Contributions must equal the ESI value.';
+				}
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			// Prepare data array with checkbox logic
+			$data = array(
+				'range_from' => $range_start,
+				'range_to'   => $range_end,
+				'value' => $esi_value,
+				'employer_contribution' => $deduct_full ? 0 : $employer_contribution,
+				'employee_contribution' => $deduct_full ? $esi_value : $employee_contribution,
+			);
+
+			$result = $this->Xin_model->update_esi_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'ESI updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	// public function update_pf()
+	// {
+
+	// 	if ($this->input->post('type') == 'edit_record') {
+
+	// 		$id = $this->uri->segment(4);
+
+	// 		/* Define return | here result is used to return user data and error for error message */
+	// 		$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+	// 		$Return['csrf_hash'] = $this->security->get_csrf_hash();
+	// 		$range_start = $this->input->post('range_from');
+	// 		$range_end = $this->input->post('range_to');
+
+	// 		if ($range_start === '') {
+	// 			$Return['error'] = 'The Range Start field is required.';
+	// 		} else if ($range_end === '') {
+	// 			$Return['error'] = 'The Range End field is required.';
+	// 		} else if ((int)$range_end <= (int)$range_start) {
+	// 			$Return['error'] = 'The Range End value must be greater than the Range Start value.';
+	// 		}
+	// 		/* Server side PHP input validation */
+	// 		if ($this->input->post('pf') === '') {
+	// 			$Return['error'] = $this->lang->line('xin_error_msg');
+	// 		}
+
+	// 		if ($Return['error'] != '') {
+	// 			$this->output($Return);
+	// 		}
+
+	// 		$data = array(
+	// 			'range_from' => $range_start,
+	// 			'range_to'   => $range_end,
+	// 			'value' => $this->input->post('pf')
+	// 		);
+
+	// 		$result = $this->Xin_model->update_pf_record($data, $id);
+
+	// 		if ($result == TRUE) {
+	// 			$Return['result'] = "PF update Successfully";
+	// 		} else {
+	// 			$Return['error'] = $this->lang->line('xin_error_msg');
+	// 		}
+	// 		$this->output($Return);
+	// 		exit;
+	// 	}
+	// }
+	// public function update_esi()
+	// {
+
+	// 	if ($this->input->post('type') == 'edit_record') {
+
+	// 		$id = $this->uri->segment(4);
+
+	// 		/* Define return | here result is used to return user data and error for error message */
+	// 		$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+	// 		$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+	// 		$range_start = $this->input->post('range_from');
+	// 		$range_end = $this->input->post('range_to');
+
+	// 		if ($range_start === '') {
+	// 			$Return['error'] = 'The Range Start field is required.';
+	// 		} else if ($range_end === '') {
+	// 			$Return['error'] = 'The Range End field is required.';
+	// 		} else if ((int)$range_end <= (int)$range_start) {
+	// 			$Return['error'] = 'The Range End value must be greater than the Range Start value.';
+	// 		}
+	// 		/* Server side PHP input validation */
+	// 		if ($this->input->post('esi') === '') {
+	// 			$Return['error'] = $this->lang->line('xin_error_msg');
+	// 		}
+
+	// 		if ($Return['error'] != '') {
+	// 			$this->output($Return);
+	// 		}
+
+	// 		$data = array(
+	// 			'range_from' => $range_start,
+	// 			'range_to'   => $range_end,
+	// 			'value' => $this->input->post('esi')
+	// 		);
+
+	// 		$result = $this->Xin_model->update_esi_record($data, $id);
+
+	// 		if ($result == TRUE) {
+	// 			$Return['result'] = 'ESI Update Successfully';
+	// 		} else {
+	// 			$Return['error'] = $this->lang->line('xin_error_msg');
+	// 		}
+	// 		$this->output($Return);
+	// 		exit;
+	// 	}
+	// }
+
+	public function deduction_list()
+	{
+		// echo "1";exit;
+		$data['title'] = $this->Xin_model->site_title();
+		$session = $this->session->userdata('username');
+		if (!empty($session)) {
+			$this->load->view("admin/settings/constants", $data);
+		} else {
+			redirect('admin/');
+		}
+		// Datatables Variables
+		$draw = intval($this->input->get("draw"));
+		$start = intval($this->input->get("start"));
+		$length = intval($this->input->get("length"));
+
+
+		$constant = $this->db->get('xin_deduction_type');
+		// $this->Xin_model->get_term_condition();
+
+		$data = array();
+
+		foreach ($constant->result() as $r) {
+
+			$data[] = array(
+				'<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_edit') . '"><button type="button" class="btn icon-btn btn-xs btn-default waves-effect waves-light" data-toggle="modal" data-target=".edit_setting_datail" data-field_id="' . $r->id  . '" data-field_type="ed_deduction"><span class="fa fa-pencil"></span></button></span>
+						<span data-toggle="tooltip" data-placement="top" title="' . $this->lang->line('xin_delete') . '"><button type="button" class="btn icon-btn btn-xs btn-danger waves-effect waves-light delete" data-toggle="modal" data-target=".delete-modal" data-record-id="' . $r->id  . '" data-token_type="deduction"><span class="fa fa-trash"></span></button></span>',
+				$r->name
+			);
+		}
+
+		$output = array(
+			"draw" => $draw,
+			"recordsTotal" => $constant->num_rows(),
+			"recordsFiltered" => $constant->num_rows(),
+			"data" => $data
+		);
+
+		echo json_encode($output);
+		exit();
+	}
+	public function deduction_info()
+	{
+		if ($this->input->post('type') == 'deduction_info') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('deduction') === '') {
+				$Return['error'] = "deduction type Required";
+			}
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('deduction')
+			);
+			// print_r($data);exit;
+			// $result = $this->Xin_model->add_project_type($data);
+			$result = $this->db->insert('xin_deduction_type', $data);
+			if ($result) {
+				$Return['result'] = "deduction type Added Successfull";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function delete_deduction()
+	{
+		// dd($this->input->post());
+		if ($this->input->post('type') == 'delete_record') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$id = $this->uri->segment(4);
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$result = $this->Xin_model->delete_deduction_record($id);
+			if (isset($id)) {
+				$Return['result'] = "Deduction Type Delete Successfully";
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+		}
+	}
+	public function update_deduction()
+	{
+
+		if ($this->input->post('type') == 'edit_record') {
+
+			$id = $this->uri->segment(4);
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+
+			/* Server side PHP input validation */
+			if ($this->input->post('ed_idtype') === '') {
+				$Return['error'] = 'Deduction field is required';
+			}
+
+			if ($Return['error'] != '') {
+				$this->output($Return);
+			}
+
+			$data = array(
+				'name' => $this->input->post('ed_deduction'),
+			);
+
+			$result = $this->Xin_model->update_deduction_record($data, $id);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Deduction Type Update Successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+
+	public function api_setup()
+	{
+		// $this->load->library('encryption');
+		$session = $this->session->userdata('username');
+		if (empty($session)) {
+			redirect('admin/');
+		}
+
+		$etimeoffice_key = $this->Api_model->get_etimeoffice_key();
+		$zktech_key = $this->Api_model->get_zktech_key();
+		$teamlogger_key = $this->Api_model->get_teamlogger_key();
+
+		$data = array(
+			'title' => 'API Setup | ' . $this->Xin_model->site_title(),
+
+			'etimeoffice_key'   => !empty($etimeoffice_key) ? $etimeoffice_key[0]->key : '',
+			'etimeoffice_value' => !empty($etimeoffice_key) ? $etimeoffice_key[0]->value : '',
+			'etimeoffice_password' => !empty($etimeoffice_key) ? $etimeoffice_key[0]->password : '',
+
+			'zktech_key'   => !empty($zktech_key) ? $zktech_key[0]->key : '',
+			'zktech_value' => !empty($zktech_key) ? $zktech_key[0]->value : '',
+
+			'teamlogger_key'   => !empty($teamlogger_key) ? $teamlogger_key[0]->key : '',
+			'teamlogger_value' => !empty($teamlogger_key) ? $teamlogger_key[0]->value : '',
+		);
+
+		$data['breadcrumbs'] = "API Setup";
+		$data['path_url'] = 'xin_api_setup';
+		$role_resources_ids = $this->Xin_model->user_role_resource();
+		if (in_array('118', $role_resources_ids)) {
+			if (!empty($session)) {
+				$data['subview'] = $this->load->view("admin/settings/api_setup", $data, TRUE);
+				$this->load->view('admin/layout/pms/layout_pms', $data); //page load
+			} else {
+				redirect('admin/');
+			}
+		} else {
+			redirect('admin/dashboard');
+		}
+	}
+
+	public function etimeoffice()
+	{
+		if ($this->input->post('type') == 'etimeoffice') {
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$name = 'etimeoffice';
+
+			$encoded_key = base64_encode($this->input->post('etimeoffice_key'));
+			$encoded_value = base64_encode($this->input->post('etimeoffice_value'));
+			$encoded_password = base64_encode($this->input->post('etimeoffice_password'));
+
+
+			$data = array(
+				'key'   => $encoded_key,
+				'value' => $encoded_value,
+				'password' => $encoded_password,
+			);
+
+			$result = $this->Api_model->update_api_info_record($data, $name);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'E-timeoffice Info updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function zktech()
+	{
+		// $this->load->library('encryption');
+		if ($this->input->post('type') == 'zktech') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$name = 'zktech';
+
+			$data = array(
+				'key' => $this->input->post('zktech_key'),
+				'value' => $this->input->post('zktech_value'),
+			);
+
+			$result = $this->Api_model->update_api_info_record($data, $name);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'ZKTech Info updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+	public function teamlogger()
+	{
+		// $this->load->library('encryption');
+		if ($this->input->post('type') == 'teamlogger') {
+
+			/* Define return | here result is used to return user data and error for error message */
+			$Return = array('result' => '', 'error' => '', 'csrf_hash' => '');
+			$Return['csrf_hash'] = $this->security->get_csrf_hash();
+			$name = 'teamlogger';
+
+			$data = array(
+				'key' => $this->input->post('teamlogger_key'),
+				'value' => $this->input->post('teamlogger_value'),
+			);
+
+			$result = $this->Api_model->update_api_info_record($data, $name);
+
+			if ($result == TRUE) {
+				$Return['result'] = 'Teamlogger Info updated successfully';
+			} else {
+				$Return['error'] = $this->lang->line('xin_error_msg');
+			}
+			$this->output($Return);
+			exit;
+		}
+	}
+}
